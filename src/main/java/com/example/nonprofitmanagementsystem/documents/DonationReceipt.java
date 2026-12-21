@@ -16,7 +16,15 @@ public class DonationReceipt extends Document {
     public String getReceiptNumber() {return receiptNumber;}
 
     @Override
-    public String generateContent() {
+    protected boolean validateData() {
+        return donation != null
+                && donation.getDonor() != null
+                && donation.getAmount() > 0
+                && receiptNumber != null;
+    }
+
+    @Override
+    protected String buildBody() {
         return "Donation Receipt\n"
                 + "Receipt number: " + receiptNumber + "\n"
                 + "Donor: " + donation.getDonor().getFullName() + "\n"

@@ -35,10 +35,8 @@ public class Administrator extends User {
         return UserRole.ADMINISTRATOR;
     }
 
-    // Actions named "VIEW_..." need level 1; every other action changes data and
-    // needs level 2.
-    // Level 0 (the default) allows nothing, and a deactivated administrator has no
-    // permissions.
+    // Actions named "VIEW_..." need level 0 (the default); every other action changes data and needs level 1.
+    // A deactivated administrator has no permissions.
     public boolean hasPermission(String action) {
         if (action == null || !isActive())
             return false;

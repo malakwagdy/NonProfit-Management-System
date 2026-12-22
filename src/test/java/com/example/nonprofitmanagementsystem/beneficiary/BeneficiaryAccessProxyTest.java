@@ -10,6 +10,7 @@ import com.example.nonprofitmanagementsystem.user.Volunteer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,7 +21,6 @@ class BeneficiaryAccessProxyTest {
     private Beneficiary sara;
     private Beneficiary omar;
     private Resource food;
-    private Administrator noAccessAdmin;
     private Administrator viewAdmin;
     private Administrator fullAdmin;
 
@@ -39,7 +39,6 @@ class BeneficiaryAccessProxyTest {
         food = new Resource(1, "Food Basket", new ResourceCategory(1, "Food", "Food supplies"),
                 AssistanceType.GOODS, 50, "basket", "Monthly basket");
         manager.addResource(food);
-        noAccessAdmin = admin(1, 0);
         viewAdmin = admin(2, Administrator.VIEW_LEVEL);
         fullAdmin = admin(3, Administrator.MANAGE_LEVEL);
     }
@@ -98,12 +97,6 @@ class BeneficiaryAccessProxyTest {
 
     // ==================== Administrators ====================
 
-    // @Test
-    // void levelZeroAdministratorIsRefused() {
-    // assertThrows(SecurityException.class, () ->
-    // proxyFor(noAccessAdmin).getAllBeneficiaries());
-    // }
-
     @Test
     void viewAdministratorCanViewButNotChange() {
         BeneficiaryService service = proxyFor(viewAdmin);
@@ -148,6 +141,32 @@ class BeneficiaryAccessProxyTest {
         Volunteer volunteer = new Volunteer(21, "Vera", "Samy", "vera@test.com", "014", "password", "Cairo");
         assertThrows(SecurityException.class, () -> proxyFor(donor).getAvailableResources());
         assertThrows(SecurityException.class, () -> proxyFor(volunteer).findBeneficiaryById(10));
+    }
+
+    // ==================== Objects loaded from the database ====================
+
+    @Test
+    void requestAcceptsAnotherObjectForTheSameUserAndResource() {
+        Beneficiary loadedSara = new Beneficiary(10, "Sara", "Ali", "sara@test.com", "010", "password", "Cairo", 3);
+        Resource loadedFood = new Resource(1, "Food Basket", food.getCategory(), AssistanceType.GOODS,
+                50, "basket", "Monthly basket", true);
+        ResourceDistribution request = proxyFor(sara).requestDistribution(loadedSara, loadedFood, 5);
+        assertSame(sara, request.getBeneficiary());
+        assertSame(food, request.getResource());
+    }
+
+    @Test
+    void savedDistributionKeepsItsDatesAndDecision() {
+        LocalDateTime requested = LocalDateTime.of(2026, 12, 1, 10, 0);
+        LocalDateTime reviewed = requested.plusDays(1);
+        ResourceDistribution saved = new ResourceDistribution(7, sara, food, 5, requested,
+                DistributionStatus.APPROVED, fullAdmin, reviewed, "Approved", null, null, "Call first");
+        assertEquals(requested, saved.getRequestDate());
+        assertEquals(reviewed, saved.getReviewedAt());
+        assertEquals(DistributionStatus.APPROVED, saved.getStatus());
+        assertEquals("Call first", saved.getNotes());
+        saved.markDistributed(fullAdmin);
+        assertEquals(DistributionStatus.DISTRIBUTED, saved.getStatus());
     }
 
     // ==================== Access log ====================

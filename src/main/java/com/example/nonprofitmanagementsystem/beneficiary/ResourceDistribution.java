@@ -31,6 +31,26 @@ public class ResourceDistribution {
         status = DistributionStatus.PENDING;
     }
 
+    // Rebuilds a request that was saved in the database, with its original dates and decision.
+    // The review and delivery values are null if that step has not happened yet.
+    public ResourceDistribution(int distributionId, Beneficiary beneficiary, Resource resource, int quantity,
+                                LocalDateTime requestDate, DistributionStatus status,
+                                Administrator reviewedBy, LocalDateTime reviewedAt, String decisionReason,
+                                Administrator distributedBy, LocalDateTime distributionDate, String notes) {
+        this(distributionId, beneficiary, resource, quantity);
+        if (requestDate == null || status == null) {
+            throw new IllegalArgumentException("Request date and status are required");
+        }
+        this.requestDate = requestDate;
+        this.status = status;
+        this.reviewedBy = reviewedBy;
+        this.reviewedAt = reviewedAt;
+        this.decisionReason = decisionReason;
+        this.distributedBy = distributedBy;
+        this.distributionDate = distributionDate;
+        updateNotes(notes);
+    }
+
     public int getDistributionId() { return distributionId; }
     public Beneficiary getBeneficiary() { return beneficiary; }
     public Resource getResource() { return resource; }
@@ -41,6 +61,7 @@ public class ResourceDistribution {
     public String getDecisionReason() { return decisionReason; }
     public LocalDateTime getDistributionDate() { return distributionDate; }
     public Administrator getDistributedBy() { return distributedBy; }
+    public String getNotes() { return notes; }
     public DistributionStatus getStatus() { return status; }
 
     public void approve(Administrator admin, String reason) {

@@ -14,6 +14,10 @@ public class PayPalClient {
         this.clientSecret = clientSecret;
         payments.put("PAY-250", "250.00");
         payments.put("PAY-4550", "45.50");
+        payments.put("PAY-50", "50.00");
+        payments.put("PAY-150", "150.00");
+        payments.put("PAY-200", "200.00");
+        payments.put("PAY-500", "500.00");
     }
 
     public boolean lookupPayment(String paymentId) {

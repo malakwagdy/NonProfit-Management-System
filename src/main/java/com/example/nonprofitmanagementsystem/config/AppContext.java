@@ -11,14 +11,10 @@ import com.example.nonprofitmanagementsystem.communication.NotificationChannel;
 import com.example.nonprofitmanagementsystem.communication.SMSSender;
 import com.example.nonprofitmanagementsystem.donation.CheckDonationCreator;
 import com.example.nonprofitmanagementsystem.donation.CheckDonationStrategy;
-import com.example.nonprofitmanagementsystem.donation.Donation;
 import com.example.nonprofitmanagementsystem.donation.DonationManager;
-import com.example.nonprofitmanagementsystem.donation.DonationRequest;
-import com.example.nonprofitmanagementsystem.donation.DonationStatus;
 import com.example.nonprofitmanagementsystem.donation.InKindDonationCreator;
 import com.example.nonprofitmanagementsystem.donation.InKindDonationStrategy;
 import com.example.nonprofitmanagementsystem.donation.ItemCategory;
-import com.example.nonprofitmanagementsystem.donation.OnlineDonation;
 import com.example.nonprofitmanagementsystem.donation.OnlineDonationCreator;
 import com.example.nonprofitmanagementsystem.donation.OnlineDonationStrategy;
 import com.example.nonprofitmanagementsystem.donation.PayPalAdapter;
@@ -35,6 +31,7 @@ import com.example.nonprofitmanagementsystem.volunteer.VolunteerManager;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 // Singleton: holds the one shared instance of every manager and the logged-in user,
 // so every GUI controller works on the same data.
@@ -45,7 +42,6 @@ public class AppContext {
     private final UserManager userManager;
     private final EventManager eventManager;
     private final DonationManager donationManager;
-    private final PaymentGateway[] paymentGateways;
     private final VolunteerManager volunteerManager;
     private final BeneficiaryManager beneficiaryManager;
 
@@ -78,10 +74,11 @@ public class AppContext {
         donationManager.registerCreator(new OnlineDonationCreator());
         donationManager.registerCreator(new CheckDonationCreator());
         donationManager.registerCreator(new InKindDonationCreator());
-        paymentGateways = new PaymentGateway[] {
+        List<PaymentGateway> gateways = List.of(
                 new StripeAdapter(new StripeClient("demo-key")),
                 new PayPalAdapter(new PayPalClient("demo-id", "demo-secret"))
-        };
+        );
+        donationManager.setDonationStrategy(new OnlineDonationStrategy(gateways));
         donationManager.setDonationStrategy(new CheckDonationStrategy(true));
         donationManager.setDonationStrategy(new InKindDonationStrategy(Arrays.asList(ItemCategory.values())));
 
@@ -91,26 +88,6 @@ public class AppContext {
     public static synchronized AppContext getInstance() {
         if (instance == null) instance = new AppContext();
         return instance;
-    }
-
-    public void prepareOnlineDonation(DonationRequest request) {
-        String platform = request.getPaymentPlatform();
-        // A verified transaction may only be credited once in this session.
-        for (Donation donation : donationManager.getAllDonations()) {
-            if (donation instanceof OnlineDonation paid && paid.getStatus() == DonationStatus.PROCESSED
-                    && paid.getPaymentPlatform().equalsIgnoreCase(platform)
-                    && paid.getTransactionId().equals(request.getTransactionId())) {
-                throw new IllegalArgumentException("This payment has already been recorded.");
-            }
-        }
-
-        for (PaymentGateway gateway : paymentGateways) {
-            if (gateway.getGatewayName().equalsIgnoreCase(platform)) {
-                donationManager.setDonationStrategy(new OnlineDonationStrategy(gateway));
-                return;
-            }
-        }
-        throw new IllegalArgumentException("Choose Stripe or PayPal.");
     }
 
     public User login(String email, String password) {

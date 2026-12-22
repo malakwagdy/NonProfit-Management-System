@@ -110,7 +110,6 @@ public class DonationsController {
 
             if (type == DonationType.ONLINE) {
                 request.setOnlineDetails(platformField.getText().trim(), transactionField.getText().trim());
-                AppContext.getInstance().prepareOnlineDonation(request);
             } else if (type == DonationType.CHECK) {
                 request.setCheckDetails(checkNumberField.getText().trim(), bankField.getText().trim());
             } else {

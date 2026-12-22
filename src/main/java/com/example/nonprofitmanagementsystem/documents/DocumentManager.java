@@ -32,7 +32,6 @@ public class DocumentManager {
         DonationReceipt receipt =
                 new DonationReceipt(id, donation, prefix + id);
 
-        receipt.refreshContent();
         documents.add(receipt);
         return receipt;
     }
@@ -44,7 +43,6 @@ public class DocumentManager {
                 volunteer.getTotalHoursVolunteered()
         );
 
-        certificate.refreshContent();
         documents.add(certificate);
         return certificate;
     }
@@ -63,7 +61,6 @@ public class DocumentManager {
                 nextDocumentID++, donor, taxYear, total
         );
 
-        document.refreshContent();
         documents.add(document);
         return document;
     }

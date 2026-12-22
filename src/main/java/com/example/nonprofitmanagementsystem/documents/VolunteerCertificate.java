@@ -19,7 +19,12 @@ public class VolunteerCertificate extends Document {
     public double getTotalHours() {return totalHours;}
 
     @Override
-    public String generateContent() {
+    protected boolean validateData() {
+        return volunteer != null && totalHours > 0;
+    }
+
+    @Override
+    protected String buildBody() {
         return "Volunteer Certificate\n"
                 + "Volunteer: " + volunteer.getFullName() + "\n"
                 + "Total hours: " + totalHours + "\n"

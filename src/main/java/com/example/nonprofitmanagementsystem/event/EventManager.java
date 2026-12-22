@@ -26,7 +26,7 @@ public class EventManager {
             throw new IllegalArgumentException("Event cannot be null");
         }
         if (getEventById(event.getEventId()) != null) {
-            throw new IllegalArgumentException("An com.example.nonprofitmanagementsystem.event with ID " + event.getEventId() + " already exists");
+            throw new IllegalArgumentException("An event with ID " + event.getEventId() + " already exists");
         }
         if (event.getEventDate().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Event date must be in the future");
@@ -37,35 +37,29 @@ public class EventManager {
                                String location, Administrator admin) {
         validateAdmin(admin);
         Event event = getEventById(eventId);
-        if (event == null || isClosed(event)) {
+        if (event == null) {
             return false;
         }
-        if (date.isBefore(LocalDateTime.now())) {
+        // the state rejects closed events and past dates; on success it notifies observers
+        if (!event.updateEventDetails(name, description, date, location)) {
             return false;
         }
-        event.updateEventDetails(name, description, date, location); // notifies observers
         remindedEventIds.remove(eventId); // date may have changed, so allow a new reminder
         return true;
     }
 
-    public boolean cancelEvent(int eventId, Administrator admin) {
+    // Throws IllegalArgumentException if the event doesn't exist, and IllegalStateException
+    // (with the state's message) if the current state doesn't allow cancelling
+    public void cancelEvent(int eventId, Administrator admin) {
         validateAdmin(admin);
-        Event event = getEventById(eventId);
-        if (event == null || isClosed(event)) {
-            return false;
-        }
-        event.updateStatus(EventStatus.CANCELLED); // notifies observers
-        return true;
+        findEventOrThrow(eventId).cancel(); // the state notifies observers
     }
 
-    public boolean completeEvent(int eventId, Administrator admin) {
+    // Throws IllegalArgumentException if the event doesn't exist, and IllegalStateException
+    // (with the state's message, e.g. the event's date hasn't arrived yet) if completing isn't allowed
+    public void completeEvent(int eventId, Administrator admin) {
         validateAdmin(admin);
-        Event event = getEventById(eventId);
-        if (event == null || isClosed(event) || event.getEventDate().isAfter(LocalDateTime.now())) {
-            return false; // can only complete events that have already happened
-        }
-        event.updateStatus(EventStatus.COMPLETED); // notifies observers
-        return true;
+        findEventOrThrow(eventId).complete(); // the state notifies observers
     }
 
     public Event getEventById(int eventId) {
@@ -121,7 +115,7 @@ public class EventManager {
         // Event does the validation (open, not full, no duplicate) and creates the registration
         EventRegistration registration = event.registerParticipant(participant);
 
-        // Subscribe the attendee to this com.example.nonprofitmanagementsystem.event's updates
+        // Subscribe the attendee to this event's updates
         AttendeeEventObserver observer = new AttendeeEventObserver(registration, communicationManager);
         event.addObserver(observer);
 
@@ -151,9 +145,13 @@ public class EventManager {
         if (observer != null) observer.unsubscribe(event);
     }
 
-    public boolean cancelRegistration(int eventId, int registrationId) {
+    // Throws IllegalArgumentException if the event doesn't exist, and IllegalStateException
+    // if the registration can't be cancelled (event closed, or registration missing or already cancelled)
+    public void cancelRegistration(int eventId, int registrationId) {
         Event event = findEventOrThrow(eventId);
-        if (!event.cancelRegistration(registrationId)) return false;
+        if (!event.cancelRegistration(registrationId)) {
+            throw new IllegalStateException("This registration can no longer be cancelled");
+        }
         for (EventObserver observer : event.getObservers()) {
             if (observer instanceof AttendeeEventObserver
                     && ((AttendeeEventObserver) observer).getRegistration().getRegistrationId() == registrationId) {
@@ -161,7 +159,6 @@ public class EventManager {
                 break;
             }
         }
-        return true;
     }
 
     public ArrayList<EventRegistration> getEventRegistrations(int eventId) {
@@ -201,23 +198,9 @@ public class EventManager {
 
     public boolean recordAttendance(int eventId, int registrationId, boolean attended) {
         Event event = getEventById(eventId);
-        if (event == null || event.getEventStatus() == EventStatus.CANCELLED) {
-            return false;
-        }
-        for (EventRegistration registration : event.getRegistrations()) {
-            if (registration.getRegistrationId() == registrationId) {
-                if (registration.getAttendanceStatus() == AttendanceStatus.CANCELLED) {
-                    return false; // can't record attendance for a cancelled registration
-                }
-                if (attended) {
-                    registration.markAttended();
-                } else {
-                    registration.markAbsent();
-                }
-                return true;
-            }
-        }
-        return false; // registration not found in this com.example.nonprofitmanagementsystem.event
+        // the state decides: false if the event isn't open, hasn't happened yet,
+        // or the registration is missing or cancelled
+        return event != null && event.recordAttendance(registrationId, attended);
     }
 
     // Returns a value between 0.0 and 1.0 (multiply by 100 for a percentage)
@@ -241,7 +224,7 @@ public class EventManager {
     }
 
     // reminders
-    // sends a reminder for every open com.example.nonprofitmanagementsystem.event happening within the next 24 hours.
+    // sends a reminder for every open event happening within the next 24 hours.
     // meant to be run periodically (e.g. by a scheduled job). Returns how many events were reminded.
     public int sendUpcomingReminders() {
         LocalDateTime now = LocalDateTime.now();

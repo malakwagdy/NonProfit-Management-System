@@ -100,8 +100,12 @@ public class EventsController {
             showError("You are not registered for this event.");
             return;
         }
-        eventManager.cancelRegistration(event.getEventId(), registration.getRegistrationId());
-        showSuccess("Registration cancelled.");
+        try {
+            eventManager.cancelRegistration(event.getEventId(), registration.getRegistrationId());
+            showSuccess("Registration cancelled.");
+        } catch (RuntimeException e) {
+            showError(e.getMessage());
+        }
         refresh();
     }
 

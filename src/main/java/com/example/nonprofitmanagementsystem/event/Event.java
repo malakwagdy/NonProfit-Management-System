@@ -6,6 +6,7 @@ import com.example.nonprofitmanagementsystem.user.User;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 
+// Observer subject and State context: every lifecycle action is delegated to the current EventState
 public class Event implements EventSubject{
     private int eventId;
     private String eventName;
@@ -15,11 +16,14 @@ public class Event implements EventSubject{
     private String location;
     private int capacity;
     private ArrayList<String> requiredSkills;
-    private EventStatus eventStatus;
+    private EventState state;
     private ArrayList<EventObserver> observers;
     private ArrayList<EventRegistration> registrations;
 
     public Event(int eventId, String eventName, String description, EventType eventType, LocalDateTime eventDate, String location, int capacity) {
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("Capacity must be greater than zero");
+        }
         this.eventId = eventId;
         this.eventName = eventName;
         this.description = description;
@@ -28,7 +32,7 @@ public class Event implements EventSubject{
         this.location = location;
         this.capacity = capacity;
         this.requiredSkills = new ArrayList<String>();
-        this.eventStatus = EventStatus.SCHEDULED;
+        this.state = ScheduledState.getInstance();
         this.observers = new ArrayList<EventObserver>();
         this.registrations = new ArrayList<EventRegistration>();
     }
@@ -62,7 +66,7 @@ public class Event implements EventSubject{
     }
 
     public EventStatus getEventStatus() {
-        return eventStatus;
+        return state.getEventStatus(); // derived from the current state
     }
 
     public int getRegisteredCount() {
@@ -76,21 +80,8 @@ public class Event implements EventSubject{
         return new ArrayList<>(observers);
     }
 
-//    public boolean isFull(){
-//        if(eventStatus == EventStatus.CANCELLED || eventStatus == EventStatus.COMPLETED) return true;
-//        boolean result = registrations.size() == capacity;
-//        if(result)
-//            updateStatus(EventStatus.FULL);
-//        return result;
-//    }
-
     public boolean isFull() {
         return getRegisteredCount() >= capacity;
-    }
-
-    private void refreshCapacityStatus() {
-        if (eventStatus != EventStatus.SCHEDULED && eventStatus != EventStatus.FULL) return;
-        eventStatus = isFull() ? EventStatus.FULL : EventStatus.SCHEDULED;
     }
 
     public void addRequiredSkill(String skill){
@@ -101,71 +92,88 @@ public class Event implements EventSubject{
         return requiredSkills;
     }
 
-    public void updateEventDetails(String name, String description, LocalDateTime eventDate, String location) {
-        this.eventName = name;
-        this.description = description;
-        this.eventDate = eventDate;
-        this.location = location;
-        notifyObservers("Event details updated:\n Event Name: " + name + "\nEvent Description: " + description + "\nEvent Date: " + eventDate + "\nEvent Location" + location);
-    }
-
-    public void updateStatus(EventStatus eventStatus){
-        this.eventStatus = eventStatus;
-        notifyObservers("Event Status updated to " + eventStatus);
-    }
+    // lifecycle actions: delegated to the current state
 
     public EventRegistration registerParticipant(User user) {
-        // 1. Event must be open for registration
-        if (eventStatus == EventStatus.CANCELLED || eventStatus == EventStatus.COMPLETED
-                || eventDate.isBefore(LocalDateTime.now())) {
-            throw new IllegalStateException("Event is not open for registration");
-        }
-
-        // 2. Capacity check
-        if (isFull()) {
-            throw new IllegalStateException("Event is full");
-        }
-
-        // 3. No duplicate registration (ignore cancelled ones)
-        for (EventRegistration r : registrations) {
-            if (r.getParticipant().equals(user)
-                    && r.getAttendanceStatus() != AttendanceStatus.CANCELLED) {
-                throw new IllegalStateException("User is already registered");
-            }
-        }
-
-        // 4. Create the registration (constructor generates the ticket number)
-        EventRegistration registration = new EventRegistration(this, user);
-
-        // 5. Store it and return it
-        registrations.add(registration);
-        refreshCapacityStatus();
-        return registration;
+        return state.register(this, user);
     }
 
     public boolean cancelRegistration(int registrationId) {
+        return state.cancelRegistration(this, registrationId);
+    }
+
+    public boolean updateEventDetails(String name, String description, LocalDateTime date, String location) {
+        return state.updateDetails(this, name, description, date, location);
+    }
+
+    public boolean recordAttendance(int registrationId, boolean attended) {
+        return state.recordAttendance(this, registrationId, attended);
+    }
+
+    public void complete() {
+        state.complete(this);
+    }
+
+    public void cancel() {
+        state.cancel(this);
+    }
+
+    public ArrayList<EventRegistration> getRegistrations() {
+        return new ArrayList<>(registrations); // copy: registrations only change through the state
+    }
+
+    // package-private helpers: called only by the EventState classes
+
+    // Switches state silently; the state that calls this decides whether to notify
+    void setState(EventState state) {
+        this.state = state;
+    }
+
+    // Rejects duplicates, then creates and stores the registration
+    EventRegistration addRegistration(User user) {
+        for (EventRegistration r : registrations) {
+            if (r.getParticipant().equals(user) && r.getAttendanceStatus() != AttendanceStatus.CANCELLED) {
+                throw new IllegalStateException("User is already registered");
+            }
+        }
+        EventRegistration registration = new EventRegistration(this, user); // constructor generates the ticket number
+        registrations.add(registration);
+        return registration;
+    }
+
+    // Cancels an active registration (kept for history); false if not found or already cancelled
+    boolean removeRegistration(int registrationId) {
         for (EventRegistration r : registrations) {
             if (r.getRegistrationId() == registrationId && r.getAttendanceStatus() != AttendanceStatus.CANCELLED) {
                 r.cancel();
-                refreshCapacityStatus();
-//                for (EventObserver observer : observers) {
-//                    if (observer instanceof AttendeeEventObserver) {
-//                        AttendeeEventObserver attendeeObserver = (AttendeeEventObserver) observer;
-//                        if (attendeeObserver.getRegistration().getRegistrationId() == registrationId) {
-//                            attendeeObserver.unsubscribe(this);
-//                            break;
-//                        }
-//                    }
-//                }
                 return true;
             }
         }
         return false;
     }
 
-    public ArrayList<EventRegistration> getRegistrations() {
-        return registrations;
+    void applyDetails(String name, String description, LocalDateTime date, String location) {
+        this.eventName = name;
+        this.description = description;
+        this.eventDate = date;
+        this.location = location;
+        notifyObservers("Event details updated:\nEvent Name: " + name + "\nEvent Description: " + description
+                + "\nEvent Date: " + date + "\nEvent Location: " + location);
     }
+
+    // Marks an active registration attended/absent; false if not found or cancelled
+    boolean markAttendance(int registrationId, boolean attended) {
+        for (EventRegistration r : registrations) {
+            if (r.getRegistrationId() == registrationId) {
+                if (r.getAttendanceStatus() == AttendanceStatus.CANCELLED) return false;
+                if (attended) r.markAttended(); else r.markAbsent();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // observer
 
     @Override
     public void addObserver(EventObserver observer) {
@@ -179,7 +187,7 @@ public class Event implements EventSubject{
 
     @Override
     public void notifyObservers(String message) {
-        for (EventObserver observer : observers) {
+        for (EventObserver observer : new ArrayList<>(observers)) { // copy: an observer may unsubscribe during update()
             observer.update(this, message);
         }
     }

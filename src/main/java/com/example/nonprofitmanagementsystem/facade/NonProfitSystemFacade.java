@@ -18,12 +18,9 @@ import com.example.nonprofitmanagementsystem.donation.CheckDonationStrategy;
 import com.example.nonprofitmanagementsystem.donation.Donation;
 import com.example.nonprofitmanagementsystem.donation.DonationManager;
 import com.example.nonprofitmanagementsystem.donation.DonationRequest;
-import com.example.nonprofitmanagementsystem.donation.DonationStatus;
-import com.example.nonprofitmanagementsystem.donation.DonationType;
 import com.example.nonprofitmanagementsystem.donation.InKindDonationCreator;
 import com.example.nonprofitmanagementsystem.donation.InKindDonationStrategy;
 import com.example.nonprofitmanagementsystem.donation.ItemCategory;
-import com.example.nonprofitmanagementsystem.donation.OnlineDonation;
 import com.example.nonprofitmanagementsystem.donation.OnlineDonationCreator;
 import com.example.nonprofitmanagementsystem.donation.OnlineDonationStrategy;
 import com.example.nonprofitmanagementsystem.donation.PayPalAdapter;
@@ -52,6 +49,7 @@ import com.example.nonprofitmanagementsystem.volunteer.VolunteerManager;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 public class NonProfitSystemFacade {
     private static NonProfitSystemFacade instance;
@@ -67,7 +65,6 @@ public class NonProfitSystemFacade {
 
     private BeneficiaryService beneficiaryService;
     private User currentUser;
-    private PaymentGateway[] paymentGateways;
     // The database returns a new object on every login, so the first one is kept and reused
     private final ArrayList<User> sessionUsers = new ArrayList<>();
 
@@ -109,14 +106,12 @@ public class NonProfitSystemFacade {
         donationManager.registerCreator(new CheckDonationCreator());
         donationManager.registerCreator(new InKindDonationCreator());
 
-        // The online strategy is set per donation, with the gateway the donor chose
+        List<PaymentGateway> gateways = Arrays.asList(
+                new StripeAdapter(new StripeClient("demo-key")),
+                new PayPalAdapter(new PayPalClient("demo-id", "demo-secret")));
+        donationManager.setDonationStrategy(new OnlineDonationStrategy(gateways));
         donationManager.setDonationStrategy(new CheckDonationStrategy(true));
         donationManager.setDonationStrategy(new InKindDonationStrategy(Arrays.asList(ItemCategory.values())));
-
-        paymentGateways = new PaymentGateway[] {
-                new StripeAdapter(new StripeClient("demo-key")),
-                new PayPalAdapter(new PayPalClient("demo-id", "demo-secret"))
-        };
     }
 
     // Managers
@@ -190,10 +185,6 @@ public class NonProfitSystemFacade {
     // Donations
 
     public DonationReceipt submitDonation(DonationRequest request) {
-        if (request.getType() == DonationType.ONLINE) {
-            useGatewayFor(request);
-        }
-
         Donation donation = donationManager.createDonation(request);
         if (!donationManager.processDonation(donation)) {
             throw new IllegalStateException("The donation could not be processed (status: "
@@ -325,28 +316,6 @@ public class NonProfitSystemFacade {
         currentUser = user;
         beneficiaryService = new BeneficiaryAccessProxy(beneficiaryManager, user);
         return currentUser;
-    }
-
-    private void useGatewayFor(DonationRequest request) {
-        String platform = request.getPaymentPlatform();
-
-        for (Donation donation : donationManager.getAllDonations()) {
-            if (donation instanceof OnlineDonation && donation.getStatus() == DonationStatus.PROCESSED) {
-                OnlineDonation paid = (OnlineDonation) donation;
-                if (paid.getPaymentPlatform().equalsIgnoreCase(platform)
-                        && paid.getTransactionId().equals(request.getTransactionId())) {
-                    throw new IllegalArgumentException("This payment has already been recorded.");
-                }
-            }
-        }
-
-        for (PaymentGateway gateway : paymentGateways) {
-            if (gateway.getGatewayName().equalsIgnoreCase(platform)) {
-                donationManager.setDonationStrategy(new OnlineDonationStrategy(gateway));
-                return;
-            }
-        }
-        throw new IllegalArgumentException("Choose Stripe or PayPal.");
     }
 
     private Event findEvent(int eventId) {

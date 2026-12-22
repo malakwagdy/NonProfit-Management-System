@@ -92,7 +92,7 @@ public class VolunteerManager {
         }
         return suitableVolunteers;
     }
-    public void assignVolunteer(Volunteer volunteer, Event event, String task, Administrator administrator) {
+    public VolunteerAssignment assignVolunteer(Volunteer volunteer, Event event, String task, Administrator administrator) {
         // Validate administrator privileges
         if (administrator == null) {
             throw new SecurityException("Only an administrator can assign volunteers to events.");
@@ -125,6 +125,7 @@ public class VolunteerManager {
         assignments.add(assignment);
         // Notify the volunteer about the assignment
         communicationManager.notifyUser(volunteer, "Volunteer Assignment", "You have been assigned to the event: " + event.getEventName() + " for task: " + task);
+        return assignment;
     }
 
     private static int getNextAssignmentId() {
@@ -133,6 +134,34 @@ public class VolunteerManager {
 
     public void removeAssignment(VolunteerAssignment assignment) {
         assignments.remove(assignment);
+        unsubscribeAssignmentObserver(assignment);
+        communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Assignment Removed", "Your assignment for the event: " + assignment.getEvent().getEventName() + " has been removed.");
+    }
+
+    // Marks the assignment as cancelled but keeps the record for history
+    public void cancelAssignment(VolunteerAssignment assignment) {
+        if (assignment.getStatus() == AssignmentStatus.CANCELLED)
+            throw new IllegalStateException("Assignment is already cancelled.");
+        if (assignment.getStatus() == AssignmentStatus.COMPLETED)
+            throw new IllegalStateException("Cannot cancel a completed assignment.");
+        assignment.updateStatus(AssignmentStatus.CANCELLED);
+        unsubscribeAssignmentObserver(assignment);
+        communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Assignment Cancelled", "Your assignment for the event: " + assignment.getEvent().getEventName() + " has been cancelled.");
+    }
+
+    // Reverses a cancellation: restores the previous status and re-subscribes the volunteer to the event
+    public void reinstateAssignment(VolunteerAssignment assignment, AssignmentStatus previousStatus) {
+        if (assignment.getStatus() != AssignmentStatus.CANCELLED)
+            throw new IllegalStateException("Only a cancelled assignment can be reinstated.");
+        Event event = assignment.getEvent();
+        if (event.getEventStatus() == EventStatus.CANCELLED || event.getEventStatus() == EventStatus.COMPLETED)
+            throw new IllegalStateException("Cannot reinstate an assignment for a cancelled or completed event.");
+        assignment.updateStatus(previousStatus);
+        event.addObserver(new VolunteerEventObserver(assignment.getVolunteer(), assignment, communicationManager));
+        communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Assignment Reinstated", "Your assignment for the event: " + event.getEventName() + " has been reinstated.");
+    }
+
+    private void unsubscribeAssignmentObserver(VolunteerAssignment assignment) {
         Event event = assignment.getEvent();
         for (EventObserver observer : event.getObservers()) {
             if (observer instanceof VolunteerEventObserver
@@ -141,7 +170,6 @@ public class VolunteerManager {
                 break;
             }
         }
-        communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Assignment Removed", "Your assignment for the event: " + assignment.getEvent().getEventName() + " has been removed.");
     }
     public void recordVolunteerHours(VolunteerAssignment assignment, double hours) {
         if (hours <= 0) throw new IllegalArgumentException("Hours must be positive.");
@@ -150,6 +178,15 @@ public class VolunteerManager {
         assignment.recordHoursCompleted(hours);
         userManager.save(assignment.getVolunteer());
         communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Hours Recorded", "You have recorded " + hours + " hours for the event: " + assignment.getEvent().getEventName());
+    }
+    // Reverses a previous recording of hours
+    public void revokeVolunteerHours(VolunteerAssignment assignment, double hours) {
+        if (hours <= 0) throw new IllegalArgumentException("Hours must be positive.");
+        if (hours > assignment.getHoursCompleted())
+            throw new IllegalArgumentException("Cannot remove more hours than were recorded.");
+        assignment.removeHoursCompleted(hours);
+        userManager.save(assignment.getVolunteer());
+        communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Hours Corrected", hours + " hours have been removed from your record for the event: " + assignment.getEvent().getEventName());
     }
     public ArrayList<VolunteerAssignment> getAssignmentsForVolunteer(Volunteer volunteer) {
         ArrayList<VolunteerAssignment> userAssignments = new ArrayList<>();

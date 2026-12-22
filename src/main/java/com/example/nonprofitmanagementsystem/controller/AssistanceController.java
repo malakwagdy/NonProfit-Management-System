@@ -1,6 +1,6 @@
 package com.example.nonprofitmanagementsystem.controller;
 
-import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryManager;
+import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryService;
 import com.example.nonprofitmanagementsystem.beneficiary.Resource;
 import com.example.nonprofitmanagementsystem.beneficiary.ResourceDistribution;
 import com.example.nonprofitmanagementsystem.config.AppContext;
@@ -34,7 +34,7 @@ public class AssistanceController {
     @FXML private TableColumn<ResourceDistribution, String> requestStatusColumn;
     @FXML private TableColumn<ResourceDistribution, String> requestReasonColumn;
 
-    private final BeneficiaryManager beneficiaryManager = AppContext.getInstance().getBeneficiaryManager();
+    private final BeneficiaryService beneficiaryService = AppContext.getInstance().getBeneficiaryService();
     private final Beneficiary beneficiary = (Beneficiary) AppContext.getInstance().getCurrentUser();
 
     @FXML
@@ -59,8 +59,8 @@ public class AssistanceController {
     }
 
     private void refresh() {
-        resourcesTable.getItems().setAll(beneficiaryManager.getAvailableResources());
-        requestsTable.getItems().setAll(beneficiaryManager.getDistributionHistory(beneficiary.getUserId()));
+        resourcesTable.getItems().setAll(beneficiaryService.getAvailableResources());
+        requestsTable.getItems().setAll(beneficiaryService.getDistributionHistory(beneficiary.getUserId()));
     }
 
     @FXML
@@ -78,7 +78,7 @@ public class AssistanceController {
             return;
         }
         try {
-            beneficiaryManager.requestDistribution(beneficiary, resource, quantity);
+            beneficiaryService.requestDistribution(beneficiary, resource, quantity);
             messageLabel.setStyle("-fx-text-fill: green;");
             messageLabel.setText("Request for " + quantity + " " + resource.getUnit() + "(s) of "
                     + resource.getResourceName() + " submitted.");

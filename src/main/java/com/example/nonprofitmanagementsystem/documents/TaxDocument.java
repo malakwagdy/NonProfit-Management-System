@@ -20,11 +20,23 @@ public class TaxDocument extends Document {
     public double getTotalEligibleDonations() {return totalEligibleDonations;}
 
     @Override
-    public String generateContent() {
+    protected boolean validateData() {
+        return donor != null && taxYear > 0 && totalEligibleDonations >= 0;
+    }
+
+    @Override
+    protected String buildBody() {
         return "Tax Document\n"
                 + "Donor: " + donor.getFullName() + "\n"
                 + "Tax year: " + taxYear + "\n"
                 + "Total eligible donations: " + totalEligibleDonations;
+    }
+
+    // Overrides the footer hook to add the tax-deduction statement.
+    @Override
+    protected String buildFooter() {
+        return super.buildFooter()
+                + "\nThis document confirms the eligible donations above and may be used to claim a tax deduction.";
     }
 
     @Override

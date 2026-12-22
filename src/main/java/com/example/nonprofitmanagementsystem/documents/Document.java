@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.io.IOException;
 import java.time.LocalDateTime;
 
+// Template Method pattern: Document defines the fixed steps of generating a document.
 public abstract class Document {
     private int documentId;
     private LocalDateTime createdDate;
@@ -19,9 +20,35 @@ public abstract class Document {
     public LocalDateTime getCreatedDate() {return createdDate;}
     public String getContent() {return content;}
 
+    // Template method: final so subclasses cannot change the order of the steps.
+    public final String generate() {
+        if (!validateData()) {
+            throw new IllegalStateException("Invalid data for " + getDocumentType());
+        }
+        return buildHeader() + buildBody() + buildFooter();
+    }
+
+    // Fixed step: final so every document has the same header.
+    protected final String buildHeader() {
+        return "NonProfit Management System\n"
+                + "Document ID: " + documentId + "\n"
+                + "Created: " + createdDate + "\n"
+                + "----------------------------\n";
+    }
+
+    // Steps every subclass must implement.
+    protected abstract boolean validateData();
+    protected abstract String buildBody();
+
+    // Hook: has a default implementation, subclasses may override it.
+    protected String buildFooter() {
+        return "\n----------------------------\n"
+                + "Thank you for supporting our organization.";
+    }
+
     public boolean saveDocument(String filePath) {
         try {
-            refreshContent();
+            this.content = generate();
             Files.writeString(Path.of(filePath), content);
             this.filePath = filePath;
             return true;
@@ -30,9 +57,5 @@ public abstract class Document {
         }
     }
     public String getFilePath() {return filePath;}
-    public abstract String generateContent();
-    public void refreshContent() {this.content = generateContent();}
     public abstract String getDocumentType();
-
-
 }

@@ -1,6 +1,8 @@
 package com.example.nonprofitmanagementsystem.config;
 
+import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryAccessProxy;
 import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryManager;
+import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryService;
 import com.example.nonprofitmanagementsystem.communication.CommunicationManager;
 import com.example.nonprofitmanagementsystem.communication.EmailSender;
 import com.example.nonprofitmanagementsystem.communication.FormattingDecorator;
@@ -38,6 +40,8 @@ public class AppContext {
     private final BeneficiaryManager beneficiaryManager;
 
     private User currentUser;
+    // Proxy: controls what the logged-in user can do with beneficiary data (null when logged out)
+    private BeneficiaryService beneficiaryService;
     // Users who logged in during this run (see login)
     private final ArrayList<User> sessionUsers = new ArrayList<>();
 
@@ -84,20 +88,25 @@ public class AppContext {
         // still point to them.
         for (User existing : sessionUsers) {
             if (existing.getUserId() == user.getUserId()) {
-                currentUser = existing;
-                return currentUser;
+                return startSession(existing);
             }
         }
 
         sessionUsers.add(user);
         if (user instanceof Volunteer) volunteerManager.registerVolunteer((Volunteer) user);
         if (user instanceof Beneficiary) beneficiaryManager.registerBeneficiary((Beneficiary) user);
+        return startSession(user);
+    }
+
+    private User startSession(User user) {
         currentUser = user;
+        beneficiaryService = new BeneficiaryAccessProxy(beneficiaryManager, user);
         return currentUser;
     }
 
     public void logout() {
         currentUser = null;
+        beneficiaryService = null;
     }
 
     public User getCurrentUser() { return currentUser; }
@@ -107,5 +116,7 @@ public class AppContext {
     public EventManager getEventManager() { return eventManager; }
     public DonationManager getDonationManager() { return donationManager; }
     public VolunteerManager getVolunteerManager() { return volunteerManager; }
+    // The real manager, without access checks. GUI controllers should use getBeneficiaryService() instead.
     public BeneficiaryManager getBeneficiaryManager() { return beneficiaryManager; }
+    public BeneficiaryService getBeneficiaryService() { return beneficiaryService; }
 }

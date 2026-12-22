@@ -30,6 +30,16 @@ public class ImpactAssessment {
         updateNotes(notes);
     }
 
+    // Rebuilds an assessment that was saved in the database, with its original date
+    public ImpactAssessment(int assessmentId, Beneficiary beneficiary, Event program, ImpactIndicator indicator,
+                            LocalDate assessmentDate, double baselineValue, double currentValue, String notes) {
+        this(assessmentId, beneficiary, program, indicator, baselineValue, currentValue, notes);
+        if (assessmentDate == null) {
+            throw new IllegalArgumentException("Assessment date is required");
+        }
+        this.assessmentDate = assessmentDate;
+    }
+
     public int getAssessmentId() { return assessmentId; }
     public Beneficiary getBeneficiary() { return beneficiary; }
     public Event getProgram() { return program; }
@@ -37,6 +47,7 @@ public class ImpactAssessment {
     public LocalDate getAssessmentDate() { return assessmentDate; }
     public double getBaselineValue() { return baselineValue; }
     public double getCurrentValue() { return currentValue; }
+    public String getNotes() { return notes; }
 
     public void updateCurrentValue(double value) {
         if (!Double.isFinite(value)) {

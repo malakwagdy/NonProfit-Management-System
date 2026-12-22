@@ -25,12 +25,20 @@ public class Resource {
         this.active = true;
     }
 
+    // Rebuilds a resource that was saved in the database
+    public Resource(int resourceId, String resourceName, ResourceCategory category, AssistanceType assistanceType,
+                    int availableQuantity, String unit, String description, boolean active) {
+        this(resourceId, resourceName, category, assistanceType, availableQuantity, unit, description);
+        this.active = active;
+    }
+
     public int getResourceId() { return resourceId; }
     public String getResourceName() { return resourceName; }
     public ResourceCategory getCategory() { return category; }
     public AssistanceType getAssistanceType() { return assistanceType; }
     public int getAvailableQuantity() { return availableQuantity; }
     public String getUnit() { return unit; }
+    public String getDescription() { return description; }
     public boolean isActive() { return active; }
 
     public void updateDetails(String name, String description) {

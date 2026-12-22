@@ -96,11 +96,13 @@ public class BeneficiaryManager implements BeneficiaryService {
 
     @Override
     public ResourceDistribution requestDistribution(Beneficiary beneficiary, Resource resource, int quantity) {
-        if (!beneficiaries.contains(beneficiary) || !resources.contains(resource))
+        Beneficiary registered = findRegistered(beneficiary);
+        Resource stored = findStored(resource);
+        if (registered == null || stored == null)
             throw new IllegalArgumentException("Use registered beneficiaries and resources");
-        if (!beneficiary.isActive() || !resource.isActive())
+        if (!registered.isActive() || !stored.isActive())
             throw new IllegalStateException("Beneficiary and resource must be active");
-        ResourceDistribution request = new ResourceDistribution(nextDistributionId, beneficiary, resource, quantity);
+        ResourceDistribution request = new ResourceDistribution(nextDistributionId, registered, stored, quantity);
         distributions.add(request);
         nextDistributionId++;
         return request;
@@ -161,8 +163,9 @@ public class BeneficiaryManager implements BeneficiaryService {
     @Override
     public ImpactAssessment recordAssessment(Beneficiary beneficiary, Event program,
             ImpactIndicator indicator, double baseline, double current, String notes) {
-        if (!beneficiaries.contains(beneficiary)) throw new IllegalArgumentException("Beneficiary not registered");
-        ImpactAssessment assessment = new ImpactAssessment(nextAssessmentId, beneficiary, program,
+        Beneficiary registered = findRegistered(beneficiary);
+        if (registered == null) throw new IllegalArgumentException("Beneficiary not registered");
+        ImpactAssessment assessment = new ImpactAssessment(nextAssessmentId, registered, program,
                 indicator, baseline, current, notes);
         assessments.add(assessment);
         nextAssessmentId++;
@@ -183,6 +186,18 @@ public class BeneficiaryManager implements BeneficiaryService {
         for (ImpactAssessment assessment : assessments)
             if (assessment.getProgram().getEventId() == programId) result.add(assessment);
         return result;
+    }
+
+    // Compare ids, not objects: every database fetch returns a new object
+    private Beneficiary findRegistered(Beneficiary beneficiary) {
+        return beneficiary == null ? null : findBeneficiaryById(beneficiary.getUserId());
+    }
+
+    private Resource findStored(Resource resource) {
+        if (resource == null) return null;
+        for (Resource stored : resources)
+            if (stored.getResourceId() == resource.getResourceId()) return stored;
+        return null;
     }
 
     private ResourceDistribution findDistribution(int id) {

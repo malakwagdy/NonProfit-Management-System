@@ -45,8 +45,8 @@
 
     <!-- Only the box for the selected donation type is shown -->
     <GridPane fx:id="onlineBox" hgap="10" vgap="8">
-        <Label text="Payment platform" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-        <TextField fx:id="platformField" prefWidth="220" promptText="e.g. PayPal, Fawry"
+        <Label text="Payment platform (demo)" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <TextField fx:id="platformField" prefWidth="220" promptText="Stripe or PayPal"
                    GridPane.rowIndex="0" GridPane.columnIndex="1"/>
         <Label text="Transaction ID" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
         <TextField fx:id="transactionField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>

@@ -1,43 +1,39 @@
 package com.example.nonprofitmanagementsystem.donation;
 
 public class OnlineDonationStrategy implements DonationStrategy {
-    private String paymentGatewayName;
+    private final PaymentGateway gateway;
 
-    public OnlineDonationStrategy(String paymentGatewayName) {
-        this.paymentGatewayName = paymentGatewayName;
+    public OnlineDonationStrategy(PaymentGateway gateway) {
+        this.gateway = gateway;
     }
 
     @Override
     public boolean validateDonation(Donation donation) {
-        if (!(donation instanceof OnlineDonation)) return false;
-        OnlineDonation online = (OnlineDonation) donation;
-        return donation.getAmount() > 0
-                && online.getPaymentPlatform() != null && !online.getPaymentPlatform().isEmpty()
-                && online.getTransactionId() != null && !online.getTransactionId().isEmpty();
+        if (!(donation instanceof OnlineDonation online)) return false;
+        String platform = online.getPaymentPlatform();
+        return online.getAmount() > 0
+                && platform != null && gateway.getGatewayName().equalsIgnoreCase(platform.trim())
+                && online.getTransactionId() != null && !online.getTransactionId().isBlank();
     }
 
     @Override
     public boolean processDonation(Donation donation) {
-        if (!(donation instanceof OnlineDonation)) return false;
-        OnlineDonation online = (OnlineDonation) donation;
+        if (!(donation instanceof OnlineDonation online)
+                || online.getStatus() != DonationStatus.PENDING) return false;
 
-        if (!verifyPayment(online.getTransactionId())) {
-            donation.updateStatus(DonationStatus.REJECTED);
+        if (!validateDonation(online)
+                || !gateway.verifyPayment(online.getTransactionId().trim(), online.getAmount())) {
+            online.updateStatus(DonationStatus.REJECTED);
             return false;
         }
-        donation.updateStatus(DonationStatus.VALIDATED);
-        online.setPaymentReference(paymentGatewayName + " - " + online.getTransactionId());
-        donation.updateStatus(DonationStatus.PROCESSED);
+        online.updateStatus(DonationStatus.VALIDATED);
+        online.setPaymentReference(gateway.getGatewayName() + " - " + online.getTransactionId().trim());
+        online.updateStatus(DonationStatus.PROCESSED);
         return true;
-            }
+    }
 
     @Override
     public DonationType getSupportedType() {
         return DonationType.ONLINE;
     }
-
-    private boolean verifyPayment(String transactionId) {
-        return transactionId != null && !transactionId.isEmpty(); // Placeholder
-    }
-
 }

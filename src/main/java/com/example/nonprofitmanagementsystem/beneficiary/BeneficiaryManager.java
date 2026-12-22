@@ -10,7 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 // Phase 1 prototype: in-memory, single-threaded, no login/permission system.
-public class BeneficiaryManager {
+// Proxy pattern - Real Subject: does the actual work behind BeneficiaryAccessProxy.
+public class BeneficiaryManager implements BeneficiaryService {
     private List<Beneficiary> beneficiaries = new ArrayList<>();
     private List<Resource> resources = new ArrayList<>();
     private List<ResourceDistribution> distributions = new ArrayList<>();
@@ -25,12 +26,14 @@ public class BeneficiaryManager {
         this.userManager = userManager;
     }
 
+    @Override
     public void registerBeneficiary(Beneficiary beneficiary) {
         if (beneficiary == null || findBeneficiaryById(beneficiary.getUserId()) != null)
             throw new IllegalArgumentException("Null beneficiary or duplicate ID");
         beneficiaries.add(beneficiary);
     }
 
+    @Override
     public boolean deactivateBeneficiary(int userId) {
         Beneficiary beneficiary = findBeneficiaryById(userId);
         if (beneficiary == null) return false;
@@ -39,16 +42,19 @@ public class BeneficiaryManager {
         return true;
     }
 
+    @Override
     public Beneficiary findBeneficiaryById(int userId) {
         for (Beneficiary beneficiary : beneficiaries)
             if (beneficiary.getUserId() == userId) return beneficiary;
         return null;
     }
 
+    @Override
     public List<Beneficiary> getAllBeneficiaries() {
         return new ArrayList<>(beneficiaries);
     }
 
+    @Override
     public List<Beneficiary> findBeneficiariesByNeed(int needId) {
         List<Beneficiary> result = new ArrayList<>();
         for (Beneficiary beneficiary : beneficiaries) {
@@ -62,6 +68,7 @@ public class BeneficiaryManager {
         return result;
     }
 
+    @Override
     public void updateEligibility(int beneficiaryId, EligibilityStatus status, Administrator admin) {
         checkAdmin(admin);
         Beneficiary beneficiary = findBeneficiaryById(beneficiaryId);
@@ -70,6 +77,7 @@ public class BeneficiaryManager {
         userManager.save(beneficiary);
     }
 
+    @Override
     public void addResource(Resource resource) {
         if (resource == null) throw new IllegalArgumentException("Resource is required");
         for (Resource existing : resources)
@@ -78,6 +86,7 @@ public class BeneficiaryManager {
         resources.add(resource);
     }
 
+    @Override
     public List<Resource> getAvailableResources() {
         List<Resource> result = new ArrayList<>();
         for (Resource resource : resources)
@@ -85,6 +94,7 @@ public class BeneficiaryManager {
         return result;
     }
 
+    @Override
     public ResourceDistribution requestDistribution(Beneficiary beneficiary, Resource resource, int quantity) {
         if (!beneficiaries.contains(beneficiary) || !resources.contains(resource))
             throw new IllegalArgumentException("Use registered beneficiaries and resources");
@@ -96,6 +106,7 @@ public class BeneficiaryManager {
         return request;
     }
 
+    @Override
     public boolean approveDistribution(int distributionId, Administrator admin, String reason) {
         checkAdmin(admin);
         ResourceDistribution request = findDistribution(distributionId);
@@ -106,6 +117,7 @@ public class BeneficiaryManager {
         return true;
     }
 
+    @Override
     public boolean rejectDistribution(int distributionId, Administrator admin, String reason) {
         checkAdmin(admin);
         ResourceDistribution request = findDistribution(distributionId);
@@ -115,6 +127,7 @@ public class BeneficiaryManager {
         return true;
     }
 
+    @Override
     public boolean distributeResource(int distributionId, Administrator admin) {
         checkAdmin(admin);
         ResourceDistribution request = findDistribution(distributionId);
@@ -128,6 +141,7 @@ public class BeneficiaryManager {
         return true;
     }
 
+    @Override
     public List<ResourceDistribution> getDistributionHistory(int userId) {
         List<ResourceDistribution> result = new ArrayList<>();
         for (ResourceDistribution request : distributions)
@@ -135,6 +149,7 @@ public class BeneficiaryManager {
         return result;
     }
 
+    @Override
     public int calculateTotalDistributed(int resourceId) {
         int total = 0;
         for (ResourceDistribution request : distributions)
@@ -143,6 +158,7 @@ public class BeneficiaryManager {
         return total;
     }
 
+    @Override
     public ImpactAssessment recordAssessment(Beneficiary beneficiary, Event program,
             ImpactIndicator indicator, double baseline, double current, String notes) {
         if (!beneficiaries.contains(beneficiary)) throw new IllegalArgumentException("Beneficiary not registered");
@@ -153,6 +169,7 @@ public class BeneficiaryManager {
         return assessment;
     }
 
+    @Override
     public List<ImpactAssessment> getAssessmentsForBeneficiary(int userId) {
         List<ImpactAssessment> result = new ArrayList<>();
         for (ImpactAssessment assessment : assessments)
@@ -160,6 +177,7 @@ public class BeneficiaryManager {
         return result;
     }
 
+    @Override
     public List<ImpactAssessment> getAssessmentsForProgram(int programId) {
         List<ImpactAssessment> result = new ArrayList<>();
         for (ImpactAssessment assessment : assessments)

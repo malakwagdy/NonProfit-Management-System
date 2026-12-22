@@ -1,5 +1,6 @@
 package com.example.nonprofitmanagementsystem.event;
 
+import com.example.nonprofitmanagementsystem.config.DatabaseManager;
 import com.example.nonprofitmanagementsystem.user.User;
 import com.example.nonprofitmanagementsystem.communication.CommunicationManager;
 import com.example.nonprofitmanagementsystem.user.Administrator;
@@ -12,12 +13,38 @@ public class EventManager {
     private ArrayList<Event> events;
     private CommunicationManager communicationManager;
     private Set<Integer> remindedEventIds; // prevents sending the same reminder twice
-
+    private final DatabaseManager db; // null: nothing is saved (tests)
 
     public EventManager(CommunicationManager communicationManager) {
+        this(communicationManager, null);
+    }
+
+    public EventManager(CommunicationManager communicationManager, DatabaseManager db) {
         this.communicationManager = communicationManager;
+        this.db = db;
         this.events = new ArrayList<>();
         this.remindedEventIds = new HashSet<>();
+    }
+
+    // Puts back the saved events and re-attaches their observers (observers are not stored)
+    public void restore(List<Event> savedEvents, Map<Integer, List<Donor>> donorSubscriptions,
+                        Set<Integer> remindedIds) {
+        for (Event event : savedEvents) {
+            events.add(event);
+            for (EventRegistration registration : event.getRegistrations()) {
+                if (registration.getAttendanceStatus() != AttendanceStatus.CANCELLED) {
+                    event.addObserver(new AttendeeEventObserver(registration, communicationManager));
+                }
+            }
+            for (Donor donor : donorSubscriptions.getOrDefault(event.getEventId(), Collections.emptyList())) {
+                event.addObserver(new DonorEventObserver(donor, communicationManager));
+            }
+        }
+        remindedEventIds.addAll(remindedIds);
+    }
+
+    private void save(DatabaseManager.Write write) {
+        if (db != null) DatabaseManager.write(write);
     }
 
     public void createEvent(Event event, Administrator admin) {
@@ -31,6 +58,7 @@ public class EventManager {
         if (event.getEventDate().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Event date must be in the future");
         }
+        save(() -> db.saveEvent(event, admin));
         events.add(event);
     }
     public boolean updateEvent(int eventId, String name, String description, LocalDateTime date,
@@ -45,6 +73,10 @@ public class EventManager {
             return false;
         }
         remindedEventIds.remove(eventId); // date may have changed, so allow a new reminder
+        save(() -> {
+            db.updateEvent(event);
+            db.clearReminder(eventId);
+        });
         return true;
     }
 
@@ -52,14 +84,18 @@ public class EventManager {
     // (with the state's message) if the current state doesn't allow cancelling
     public void cancelEvent(int eventId, Administrator admin) {
         validateAdmin(admin);
-        findEventOrThrow(eventId).cancel(); // the state notifies observers
+        Event event = findEventOrThrow(eventId);
+        event.cancel(); // the state notifies observers
+        save(() -> db.updateEventStatus(event));
     }
 
     // Throws IllegalArgumentException if the event doesn't exist, and IllegalStateException
     // (with the state's message, e.g. the event's date hasn't arrived yet) if completing isn't allowed
     public void completeEvent(int eventId, Administrator admin) {
         validateAdmin(admin);
-        findEventOrThrow(eventId).complete(); // the state notifies observers
+        Event event = findEventOrThrow(eventId);
+        event.complete(); // the state notifies observers
+        save(() -> db.updateEventStatus(event));
     }
 
     public Event getEventById(int eventId) {
@@ -114,6 +150,10 @@ public class EventManager {
 
         // Event does the validation (open, not full, no duplicate) and creates the registration
         EventRegistration registration = event.registerParticipant(participant);
+        save(() -> {
+            db.saveRegistration(registration);
+            db.updateEventStatus(event); // may have become FULL
+        });
 
         // Subscribe the attendee to this event's updates
         AttendeeEventObserver observer = new AttendeeEventObserver(registration, communicationManager);
@@ -136,13 +176,17 @@ public class EventManager {
         if (findDonorObserver(event, donor) != null) {
             throw new IllegalStateException("Donor is already subscribed to this event");
         }
+        save(() -> db.subscribeDonor(eventId, donor.getUserId()));
         event.addObserver(new DonorEventObserver(donor, communicationManager));
     }
 
     public void unsubscribeDonor(int eventId, Donor donor) {
         Event event = findEventOrThrow(eventId);
         DonorEventObserver observer = findDonorObserver(event, donor);
-        if (observer != null) observer.unsubscribe(event);
+        if (observer != null) {
+            save(() -> db.unsubscribeDonor(eventId, donor.getUserId()));
+            observer.unsubscribe(event);
+        }
     }
 
     // Throws IllegalArgumentException if the event doesn't exist, and IllegalStateException
@@ -152,6 +196,10 @@ public class EventManager {
         if (!event.cancelRegistration(registrationId)) {
             throw new IllegalStateException("This registration can no longer be cancelled");
         }
+        save(() -> {
+            db.updateRegistration(findRegistration(event, registrationId));
+            db.updateEventStatus(event); // a FULL event opens up again
+        });
         for (EventObserver observer : event.getObservers()) {
             if (observer instanceof AttendeeEventObserver
                     && ((AttendeeEventObserver) observer).getRegistration().getRegistrationId() == registrationId) {
@@ -177,7 +225,7 @@ public class EventManager {
     // Returns the participant's non-cancelled registration for this event, or null
     public EventRegistration findActiveRegistration(int eventId, User participant) {
         for (EventRegistration registration : getEventRegistrations(eventId)) {
-            if (registration.getParticipant() == participant
+            if (registration.getParticipant().getUserId() == participant.getUserId()
                     && registration.getAttendanceStatus() != AttendanceStatus.CANCELLED) {
                 return registration;
             }
@@ -187,8 +235,18 @@ public class EventManager {
 
     private DonorEventObserver findDonorObserver(Event event, Donor donor) {
         for (EventObserver observer : event.getObservers()) {
-            if (observer instanceof DonorEventObserver && ((DonorEventObserver) observer).getDonor() == donor) {
+            if (observer instanceof DonorEventObserver
+                    && ((DonorEventObserver) observer).getDonor().getUserId() == donor.getUserId()) {
                 return (DonorEventObserver) observer;
+            }
+        }
+        return null;
+    }
+
+    private EventRegistration findRegistration(Event event, int registrationId) {
+        for (EventRegistration registration : event.getRegistrations()) {
+            if (registration.getRegistrationId() == registrationId) {
+                return registration;
             }
         }
         return null;
@@ -200,7 +258,11 @@ public class EventManager {
         Event event = getEventById(eventId);
         // the state decides: false if the event isn't open, hasn't happened yet,
         // or the registration is missing or cancelled
-        return event != null && event.recordAttendance(registrationId, attended);
+        if (event == null || !event.recordAttendance(registrationId, attended)) {
+            return false;
+        }
+        save(() -> db.updateRegistration(findRegistration(event, registrationId)));
+        return true;
     }
 
     // Returns a value between 0.0 and 1.0 (multiply by 100 for a percentage)
@@ -241,6 +303,7 @@ public class EventManager {
                         + "\" starts on " + event.getEventDate()
                         + " at " + event.getLocation() + ".");
                 remindedEventIds.add(event.getEventId());
+                save(() -> db.markReminderSent(event.getEventId()));
                 count++;
             }
         }

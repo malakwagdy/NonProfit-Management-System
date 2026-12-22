@@ -20,6 +20,17 @@ public abstract class Donation {
         this.status = DonationStatus.PENDING;
     }
 
+    // Rebuilds a donation that was saved in the database
+    protected Donation(int donationId, Donor donor, double amount, String description,
+                       LocalDateTime donationDate, DonationStatus status) {
+        this(donationId, donor, amount, description);
+        if (donationDate == null || status == null) {
+            throw new IllegalArgumentException("Donation date and status are required");
+        }
+        this.donationDate = donationDate;
+        this.status = status;
+    }
+
     public int getDonationId() {
         return donationId;
     }

@@ -28,4 +28,9 @@ public abstract class DonationCreator {
     private static int generateDonationId() {
         return nextDonationId++;
     }
+
+    // Used after loading saved donations, so new ids come after the saved ones
+    static void continueIdsAfter(int donationId) {
+        nextDonationId = Math.max(nextDonationId, donationId + 1);
+    }
 }

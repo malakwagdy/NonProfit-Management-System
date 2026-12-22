@@ -1,6 +1,7 @@
 package com.example.nonprofitmanagementsystem.donation;
 
 import com.example.nonprofitmanagementsystem.communication.CommunicationManager;
+import com.example.nonprofitmanagementsystem.config.DatabaseManager;
 import com.example.nonprofitmanagementsystem.user.UserManager;
 
 import java.util.ArrayList;
@@ -14,8 +15,14 @@ public class DonationManager {
     private List<Donation> donations;
     private final CommunicationManager communicationManager;
     private final UserManager userManager;
+    private final DatabaseManager db; // null: nothing is saved (tests)
 
     public DonationManager(CommunicationManager communicationManager, UserManager userManager) {
+        this(communicationManager, userManager, null);
+    }
+
+    public DonationManager(CommunicationManager communicationManager, UserManager userManager, DatabaseManager db) {
+        this.db = db;
         if (communicationManager == null || userManager == null) {
             throw new IllegalArgumentException(
                     "Communication manager and user manager cannot be null"
@@ -26,6 +33,17 @@ public class DonationManager {
         this.creators = new EnumMap<>(DonationType.class);
         this.strategies = new EnumMap<>(DonationType.class);
         this.donations = new ArrayList<>();
+    }
+
+    public void restore(List<Donation> savedDonations) {
+        for (Donation donation : savedDonations) {
+            donations.add(donation);
+            DonationCreator.continueIdsAfter(donation.getDonationId());
+        }
+    }
+
+    private void save(DatabaseManager.Write write) {
+        if (db != null) DatabaseManager.write(write);
     }
 
     public void setDonationStrategy(DonationStrategy strategy) {
@@ -51,6 +69,7 @@ public class DonationManager {
         DonationCreator creator = creators.get(request.getType());
         if (creator != null) {
             Donation donation = creator.newDonation(request);
+            save(() -> db.saveDonation(donation));
             donations.add(donation);
             return donation;
         } else {
@@ -74,9 +93,11 @@ public class DonationManager {
 
         if (!strategy.validateDonation(donation)) {
             donation.updateStatus(DonationStatus.REJECTED);
+            save(() -> db.updateDonation(donation));
             return false;
         }
         boolean success = strategy.processDonation(donation);
+        save(() -> db.updateDonation(donation)); // new status and payment reference
         if (success) {
             donation.getDonor().addToTotal(donation.getAmount());
             userManager.save(donation.getDonor());

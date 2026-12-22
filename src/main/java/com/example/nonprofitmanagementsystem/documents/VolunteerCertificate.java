@@ -1,6 +1,7 @@
 package com.example.nonprofitmanagementsystem.documents;
 import com.example.nonprofitmanagementsystem.user.Volunteer;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class VolunteerCertificate extends Document {
     private Volunteer volunteer;
@@ -14,9 +15,23 @@ public class VolunteerCertificate extends Document {
         this.issueDate = LocalDate.now();
     }
 
+    // Rebuilds a certificate that was saved in the database
+    public VolunteerCertificate(int documentId, LocalDateTime createdDate, String content, String filePath,
+                                Volunteer volunteer, double totalHours, LocalDate issueDate) {
+        super(documentId, createdDate, content, filePath);
+        if (issueDate == null) {
+            throw new IllegalArgumentException("Issue date is required");
+        }
+        this.volunteer = volunteer;
+        this.totalHours = totalHours;
+        this.issueDate = issueDate;
+    }
+
     public Volunteer getVolunteer() {return volunteer;}
 
     public double getTotalHours() {return totalHours;}
+
+    public LocalDate getIssueDate() {return issueDate;}
 
     @Override
     protected boolean validateData() {

@@ -1,5 +1,6 @@
 package com.example.nonprofitmanagementsystem.documents;
 import com.example.nonprofitmanagementsystem.donation.Donation;
+import java.time.LocalDateTime;
 
 public class DonationReceipt extends Document {
     private Donation donation;
@@ -7,6 +8,14 @@ public class DonationReceipt extends Document {
 
     public DonationReceipt(int documentId, Donation donation, String receiptNumber) {
         super(documentId);
+        this.donation = donation;
+        this.receiptNumber = receiptNumber;
+    }
+
+    // Rebuilds a receipt that was saved in the database
+    public DonationReceipt(int documentId, LocalDateTime createdDate, String content, String filePath,
+                           Donation donation, String receiptNumber) {
+        super(documentId, createdDate, content, filePath);
         this.donation = donation;
         this.receiptNumber = receiptNumber;
     }

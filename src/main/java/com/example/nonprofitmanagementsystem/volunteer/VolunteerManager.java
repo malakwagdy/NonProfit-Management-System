@@ -1,5 +1,6 @@
 package com.example.nonprofitmanagementsystem.volunteer;
 
+import com.example.nonprofitmanagementsystem.config.DatabaseManager;
 import com.example.nonprofitmanagementsystem.event.EventStatus;
 import com.example.nonprofitmanagementsystem.user.Administrator;
 import com.example.nonprofitmanagementsystem.user.UserManager;
@@ -18,13 +19,40 @@ public class VolunteerManager {
     private ArrayList<VolunteerAssignment> assignments;
     private CommunicationManager communicationManager;
     private UserManager userManager;
+    private final DatabaseManager db; // null: nothing is saved (tests)
     private static int nextAssignmentId = 1;
 
     public VolunteerManager(CommunicationManager communicationManager, UserManager userManager) {
+        this(communicationManager, userManager, null);
+    }
+
+    public VolunteerManager(CommunicationManager communicationManager, UserManager userManager, DatabaseManager db) {
         this.Volunteers = new ArrayList<>();
         this.communicationManager = communicationManager;
         this.userManager = userManager;
+        this.db = db;
         this.assignments = new ArrayList<>();
+    }
+
+    // Puts back the saved assignments and re-subscribes the active ones to their events
+    public void restore(List<VolunteerAssignment> savedAssignments) {
+        for (VolunteerAssignment assignment : savedAssignments) {
+            assignments.add(assignment);
+            nextAssignmentId = Math.max(nextAssignmentId, assignment.getAssignmentId() + 1);
+            AssignmentStatus status = assignment.getStatus();
+            if (status != AssignmentStatus.CANCELLED && status != AssignmentStatus.COMPLETED) {
+                assignment.getEvent().addObserver(newObserver(assignment));
+            }
+        }
+    }
+
+    private VolunteerEventObserver newObserver(VolunteerAssignment assignment) {
+        return new VolunteerEventObserver(assignment.getVolunteer(), assignment, communicationManager,
+                changed -> save(() -> db.updateAssignment(changed)));
+    }
+
+    private void save(DatabaseManager.Write write) {
+        if (db != null) DatabaseManager.write(write);
     }
     public void registerVolunteer(Volunteer Volunteer) {
         Volunteers.add(Volunteer);
@@ -103,7 +131,8 @@ public class VolunteerManager {
         }
         // Check if the volunteer is already assigned to this event
         for (VolunteerAssignment existing : assignments) {
-            if (existing.getVolunteer() == volunteer && existing.getEvent() == event
+            if (existing.getVolunteer().getUserId() == volunteer.getUserId()
+                    && existing.getEvent().getEventId() == event.getEventId()
                     && existing.getStatus() != AssignmentStatus.CANCELLED) {
                 throw new IllegalStateException("Volunteer is already assigned to this event.");
             }
@@ -120,8 +149,8 @@ public class VolunteerManager {
         // Create a new assignment
         int assignmentId = getNextAssignmentId();
         VolunteerAssignment assignment = new VolunteerAssignment(assignmentId, volunteer, event, task, event.getEventDate());
-        VolunteerEventObserver observer = new VolunteerEventObserver(volunteer, assignment, communicationManager);
-        event.addObserver(observer);
+        save(() -> db.saveAssignment(assignment, administrator));
+        event.addObserver(newObserver(assignment));
         assignments.add(assignment);
         // Notify the volunteer about the assignment
         communicationManager.notifyUser(volunteer, "Volunteer Assignment", "You have been assigned to the event: " + event.getEventName() + " for task: " + task);
@@ -133,6 +162,7 @@ public class VolunteerManager {
     }
 
     public void removeAssignment(VolunteerAssignment assignment) {
+        save(() -> db.deleteAssignment(assignment.getAssignmentId()));
         assignments.remove(assignment);
         unsubscribeAssignmentObserver(assignment);
         communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Assignment Removed", "Your assignment for the event: " + assignment.getEvent().getEventName() + " has been removed.");
@@ -145,6 +175,7 @@ public class VolunteerManager {
         if (assignment.getStatus() == AssignmentStatus.COMPLETED)
             throw new IllegalStateException("Cannot cancel a completed assignment.");
         assignment.updateStatus(AssignmentStatus.CANCELLED);
+        save(() -> db.updateAssignment(assignment));
         unsubscribeAssignmentObserver(assignment);
         communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Assignment Cancelled", "Your assignment for the event: " + assignment.getEvent().getEventName() + " has been cancelled.");
     }
@@ -157,7 +188,8 @@ public class VolunteerManager {
         if (event.getEventStatus() == EventStatus.CANCELLED || event.getEventStatus() == EventStatus.COMPLETED)
             throw new IllegalStateException("Cannot reinstate an assignment for a cancelled or completed event.");
         assignment.updateStatus(previousStatus);
-        event.addObserver(new VolunteerEventObserver(assignment.getVolunteer(), assignment, communicationManager));
+        save(() -> db.updateAssignment(assignment));
+        event.addObserver(newObserver(assignment));
         communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Assignment Reinstated", "Your assignment for the event: " + event.getEventName() + " has been reinstated.");
     }
 
@@ -176,6 +208,7 @@ public class VolunteerManager {
         if (assignment.getStatus() == AssignmentStatus.CANCELLED)
             throw new IllegalStateException("Cannot record hours for a cancelled assignment.");
         assignment.recordHoursCompleted(hours);
+        save(() -> db.updateAssignment(assignment));
         userManager.save(assignment.getVolunteer());
         communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Hours Recorded", "You have recorded " + hours + " hours for the event: " + assignment.getEvent().getEventName());
     }
@@ -185,13 +218,14 @@ public class VolunteerManager {
         if (hours > assignment.getHoursCompleted())
             throw new IllegalArgumentException("Cannot remove more hours than were recorded.");
         assignment.removeHoursCompleted(hours);
+        save(() -> db.updateAssignment(assignment));
         userManager.save(assignment.getVolunteer());
         communicationManager.notifyUser(assignment.getVolunteer(), "Volunteer Hours Corrected", hours + " hours have been removed from your record for the event: " + assignment.getEvent().getEventName());
     }
     public ArrayList<VolunteerAssignment> getAssignmentsForVolunteer(Volunteer volunteer) {
         ArrayList<VolunteerAssignment> userAssignments = new ArrayList<>();
         for (VolunteerAssignment assignment : assignments) {
-            if (assignment.getVolunteer().equals(volunteer)) {
+            if (assignment.getVolunteer().getUserId() == volunteer.getUserId()) {
                 userAssignments.add(assignment);
             }
         }
@@ -200,7 +234,7 @@ public class VolunteerManager {
     public ArrayList<VolunteerAssignment> getAssignmentsForEvent(Event event) {
         ArrayList<VolunteerAssignment> eventAssignments = new ArrayList<>();
         for (VolunteerAssignment assignment : assignments) {
-            if (assignment.getEvent().equals(event)) {
+            if (assignment.getEvent().getEventId() == event.getEventId()) {
                 eventAssignments.add(assignment);
             }
         }

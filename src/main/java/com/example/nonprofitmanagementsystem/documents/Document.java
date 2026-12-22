@@ -16,6 +16,17 @@ public abstract class Document {
         this.createdDate = LocalDateTime.now();
     }
 
+    // Rebuilds a document that was saved in the database
+    protected Document(int documentId, LocalDateTime createdDate, String content, String filePath) {
+        if (createdDate == null) {
+            throw new IllegalArgumentException("Created date is required");
+        }
+        this.documentId = documentId;
+        this.createdDate = createdDate;
+        this.content = content;
+        this.filePath = filePath;
+    }
+
     public int getDocumentId() {return documentId;}
     public LocalDateTime getCreatedDate() {return createdDate;}
     public String getContent() {return content;}

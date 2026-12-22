@@ -1,5 +1,6 @@
 package com.example.nonprofitmanagementsystem.volunteer;
 
+import com.example.nonprofitmanagementsystem.config.DatabaseManager;
 import com.example.nonprofitmanagementsystem.user.Administrator;
 
 import java.time.LocalDateTime;
@@ -18,14 +19,33 @@ public class VolunteerCommandInvoker {
 
     private final Deque<VolunteerCommand> history = new ArrayDeque<>();
     private final List<AuditEntry> auditLog = new ArrayList<>();
+    private final DatabaseManager db; // null: the audit log is not saved (tests)
+
+    public VolunteerCommandInvoker() {
+        this(null);
+    }
+
+    public VolunteerCommandInvoker(DatabaseManager db) {
+        this.db = db;
+    }
+
+    // Puts back the saved audit log. The undo history is not saved, so it starts empty.
+    public void restoreAuditLog(List<AuditEntry> savedEntries) {
+        auditLog.addAll(savedEntries);
+    }
 
     // Executes the command; only successful commands enter the history and the audit log
     public void executeCommand(VolunteerCommand command) {
         if (command == null) throw new IllegalArgumentException("Command cannot be null.");
         command.execute();
         history.push(command);
-        auditLog.add(new AuditEntry(command.getTimestamp(), command.getAdministrator(),
+        addAuditEntry(new AuditEntry(command.getTimestamp(), command.getAdministrator(),
                 AuditAction.EXECUTED, command.getDescription()));
+    }
+
+    private void addAuditEntry(AuditEntry entry) {
+        auditLog.add(entry);
+        if (db != null) DatabaseManager.write(() -> db.saveAuditEntry(entry));
     }
 
     /**
@@ -43,7 +63,7 @@ public class VolunteerCommandInvoker {
         }
         history.pop();
         last.undo();
-        auditLog.add(new AuditEntry(LocalDateTime.now(), requester, AuditAction.UNDONE, last.getDescription()));
+        addAuditEntry(new AuditEntry(LocalDateTime.now(), requester, AuditAction.UNDONE, last.getDescription()));
     }
 
     // True if there is a last command and it belongs to this administrator (useful for enabling an Undo button)

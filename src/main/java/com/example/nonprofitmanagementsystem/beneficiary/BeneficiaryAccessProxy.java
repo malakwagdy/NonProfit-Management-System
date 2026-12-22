@@ -1,11 +1,13 @@
 package com.example.nonprofitmanagementsystem.beneficiary;
 
+import com.example.nonprofitmanagementsystem.config.DatabaseManager;
 import com.example.nonprofitmanagementsystem.event.Event;
 import com.example.nonprofitmanagementsystem.user.Administrator;
 import com.example.nonprofitmanagementsystem.user.Beneficiary;
 import com.example.nonprofitmanagementsystem.user.EligibilityStatus;
 import com.example.nonprofitmanagementsystem.user.User;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,12 +26,18 @@ public class BeneficiaryAccessProxy implements BeneficiaryService {
 
     private final BeneficiaryManager realService;
     private final User currentUser;
+    private final DatabaseManager db; // null: the log is kept in memory only (tests)
 
     public BeneficiaryAccessProxy(BeneficiaryManager realService, User currentUser) {
+        this(realService, currentUser, null);
+    }
+
+    public BeneficiaryAccessProxy(BeneficiaryManager realService, User currentUser, DatabaseManager db) {
         if (realService == null || currentUser == null)
             throw new IllegalArgumentException("Real service and current user are required");
         this.realService = realService;
         this.currentUser = currentUser;
+        this.db = db;
     }
 
     // ==================== Beneficiaries ====================
@@ -146,6 +154,13 @@ public class BeneficiaryAccessProxy implements BeneficiaryService {
     // Only administrators can read the log. Returns a copy, so the log itself cannot be changed.
     public List<String> getAccessLog() {
         authorize("VIEW_ACCESS_LOG", NO_TARGET);
+        if (db != null) {
+            try {
+                return db.getAccessLog(); // includes earlier runs
+            } catch (SQLException e) {
+                throw new RuntimeException("Database error", e);
+            }
+        }
         return new ArrayList<>(accessLog);
     }
 
@@ -189,6 +204,7 @@ public class BeneficiaryAccessProxy implements BeneficiaryService {
         accessLog.add(LocalDateTime.now() + " | " + currentUser.getFullName()
                 + " (" + currentUser.getRole() + ", ID " + currentUser.getUserId() + ") | "
                 + action + " | " + (allowed ? "ALLOWED" : "REFUSED"));
+        if (db != null) DatabaseManager.write(() -> db.saveAccessLogEntry(currentUser, action, allowed));
     }
 
     private static int idOf(Beneficiary beneficiary) {

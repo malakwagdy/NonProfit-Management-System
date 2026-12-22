@@ -3,7 +3,6 @@ package com.example.nonprofitmanagementsystem.volunteer;
 import com.example.nonprofitmanagementsystem.communication.CommunicationManager;
 import com.example.nonprofitmanagementsystem.communication.NotificationChannel;
 import com.example.nonprofitmanagementsystem.event.Event;
-import com.example.nonprofitmanagementsystem.event.EventStatus;
 import com.example.nonprofitmanagementsystem.event.EventType;
 import com.example.nonprofitmanagementsystem.event.VolunteerEventObserver;
 import com.example.nonprofitmanagementsystem.user.Administrator;
@@ -147,7 +146,7 @@ class VolunteerCommandTest {
 
     @Test
     void failedCommandIsNotRecorded() {
-        event.updateStatus(EventStatus.CANCELLED);
+        event.cancel();
         assertThrows(IllegalStateException.class,
                 () -> invoker.executeCommand(new AssignVolunteerCommand(manager, volunteer, event, "Packing", admin)));
         assertTrue(invoker.getHistory().isEmpty());
@@ -158,7 +157,7 @@ class VolunteerCommandTest {
     void failedUndoDropsCommandFromHistory() {
         VolunteerAssignment a = assign();
         invoker.executeCommand(new CancelAssignmentCommand(manager, a, admin));
-        event.updateStatus(EventStatus.CANCELLED); // event cancelled after the assignment was cancelled
+        event.cancel(); // event cancelled after the assignment was cancelled
 
         assertThrows(IllegalStateException.class, () -> invoker.undoLast(admin));
         assertEquals(1, invoker.getHistory().size(), "only the assign command remains");

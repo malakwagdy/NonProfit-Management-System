@@ -48,6 +48,11 @@ public class VolunteerAssignment {
         this.hoursCompleted += hours;
         volunteer.addToTotalHours(hours);
     }
+    // Used to undo a previous recording of hours
+    public void removeHoursCompleted(double hours) {
+        this.hoursCompleted -= hours;
+        volunteer.setTotalHoursVolunteered(volunteer.getTotalHoursVolunteered() - hours);
+    }
     public AssignmentStatus getStatus() {
         return status;
     }

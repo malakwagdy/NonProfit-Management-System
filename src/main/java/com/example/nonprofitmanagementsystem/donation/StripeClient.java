@@ -12,6 +12,10 @@ public class StripeClient {
         this.apiKey = apiKey;
         charges.put("ch_100", 10000L);
         charges.put("ch_2999", 2999L);
+        charges.put("ch_50", 5000L);
+        charges.put("ch_150", 15000L);
+        charges.put("ch_200", 20000L);
+        charges.put("ch_500", 50000L);
     }
 
     public String retrieveChargeStatus(String chargeId) {

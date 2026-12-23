@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="root" spacing="10" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.example.nonprofitmanagementsystem.controller.ResourceDialogController">
+    <padding>
+        <Insets top="15" right="15" bottom="15" left="15"/>
+    </padding>
+
+    <Label text="Add resource" style="-fx-font-size: 16; -fx-font-weight: bold;"/>
+
+    <GridPane hgap="10" vgap="8">
+        <Label text="Name" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <TextField fx:id="nameField" prefWidth="260" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label text="Category" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="categoryBox" prefWidth="260" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label text="Type" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="typeBox" prefWidth="260" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Label text="Available quantity" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <TextField fx:id="quantityField" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <Label text="Unit" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+        <TextField fx:id="unitField" promptText="e.g. basket, session" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label text="Description" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+        <TextArea fx:id="descriptionArea" prefRowCount="3" prefWidth="260" wrapText="true" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Label fx:id="messageLabel" wrapText="true" maxWidth="380"/>
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Add" defaultButton="true" onAction="#onSave"/>
+        <Button text="Cancel" cancelButton="true" onAction="#onCancel"/>
+    </HBox>
+</VBox>

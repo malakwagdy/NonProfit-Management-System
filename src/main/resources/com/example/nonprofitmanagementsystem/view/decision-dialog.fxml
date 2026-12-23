@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="root" spacing="10" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.example.nonprofitmanagementsystem.controller.DecisionDialogController">
+    <padding>
+        <Insets top="15" right="15" bottom="15" left="15"/>
+    </padding>
+
+    <Label text="Decision" style="-fx-font-size: 16; -fx-font-weight: bold;"/>
+    <Label text="The reason is shown to the beneficiary with the decision." wrapText="true" maxWidth="380"/>
+    <GridPane hgap="10" vgap="8">
+        <Label text="Request" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <Label fx:id="requestLabel" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label text="Reason" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <TextArea fx:id="reasonArea" prefRowCount="3" prefWidth="260" wrapText="true" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Label fx:id="messageLabel" wrapText="true" maxWidth="380"/>
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button text="Confirm" defaultButton="true" onAction="#onSave"/>
+        <Button text="Cancel" cancelButton="true" onAction="#onCancel"/>
+    </HBox>
+</VBox>

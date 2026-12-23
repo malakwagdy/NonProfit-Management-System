@@ -1,6 +1,5 @@
 package com.example.nonprofitmanagementsystem.controller;
 
-import com.example.nonprofitmanagementsystem.beneficiary.NeedCategory;
 import com.example.nonprofitmanagementsystem.config.AppContext;
 import com.example.nonprofitmanagementsystem.config.ConfigurationManager;
 import com.example.nonprofitmanagementsystem.user.Beneficiary;
@@ -11,10 +10,10 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Arrays;
 
 public class ProfileController {
@@ -33,17 +32,21 @@ public class ProfileController {
 
     @FXML private VBox donorBox;
     @FXML private Label totalDonatedLabel;
+    @FXML private TextField donationPreferenceField;
+    @FXML private Label donorMessage;
 
     @FXML private VBox volunteerBox;
     @FXML private Label totalHoursLabel;
     @FXML private TextField availabilityField;
     @FXML private TextField skillsField;
+    @FXML private TextField preferredActivitiesField;
     @FXML private Label volunteerMessage;
 
     @FXML private VBox beneficiaryBox;
-    @FXML private Label familySizeLabel;
     @FXML private Label eligibilityLabel;
-    @FXML private Label needsLabel;
+    @FXML private TextField familySizeField;
+    @FXML private FlowPane needsBox;
+    @FXML private Label beneficiaryMessage;
 
     private final AppContext context = AppContext.getInstance();
     private User user;
@@ -72,12 +75,11 @@ public class ProfileController {
         } else if (user instanceof Beneficiary) {
             Beneficiary beneficiary = (Beneficiary) user;
             show(beneficiaryBox);
-            familySizeLabel.setText("Family size: " + beneficiary.getFamilySize());
             eligibilityLabel.setText("Eligibility status: " + beneficiary.getEligibilityStatus());
-            ArrayList<String> needs = new ArrayList<>();
-            for (NeedCategory need : beneficiary.getNeeds()) needs.add(need.getName());
-            needsLabel.setText("Needs: " + (needs.isEmpty() ? "none recorded" : String.join(", ", needs)));
+            familySizeField.setText(String.valueOf(beneficiary.getFamilySize()));
+            // TODO: add one CheckBox per need category to needsBox, ticked if the beneficiary has that need
         }
+        // TODO: fill donationPreferenceField and preferredActivitiesField
     }
 
     private void show(VBox box) {
@@ -118,10 +120,21 @@ public class ProfileController {
         try {
             context.getVolunteerManager().updateVolunteerDetails((Volunteer) user, availabilityField.getText(),
                     Arrays.asList(skillsField.getText().split(",")));
+            // TODO: save preferredActivitiesField too
             showSuccess(volunteerMessage, "Volunteer details saved.");
         } catch (RuntimeException e) {
             showError(volunteerMessage, e.getMessage());
         }
+    }
+
+    @FXML
+    private void onSaveDonorDetails() {
+        // TODO
+    }
+
+    @FXML
+    private void onSaveBeneficiaryDetails() {
+        // TODO
     }
 
     private void showSuccess(Label label, String message) {

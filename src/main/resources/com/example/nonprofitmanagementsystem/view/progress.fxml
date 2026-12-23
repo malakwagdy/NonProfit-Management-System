@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="10" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.example.nonprofitmanagementsystem.controller.ProgressController">
+    <Label text="My Progress" style="-fx-font-size: 18; -fx-font-weight: bold;"/>
+    <Label text="How the programs you took part in have helped you. Each assessment compares a value measured before the program (baseline) with the latest one."
+           wrapText="true"/>
+
+    <TableView fx:id="assessmentsTable" VBox.vgrow="ALWAYS">
+        <columnResizePolicy>
+            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
+        </columnResizePolicy>
+        <placeholder>
+            <Label text="No assessments have been recorded for you yet."/>
+        </placeholder>
+        <columns>
+            <TableColumn fx:id="programColumn" text="Program" prefWidth="170"/>
+            <TableColumn fx:id="indicatorColumn" text="Indicator" prefWidth="140"/>
+            <TableColumn fx:id="dateColumn" text="Date" prefWidth="100"/>
+            <TableColumn fx:id="baselineColumn" text="Baseline" prefWidth="70"/>
+            <TableColumn fx:id="currentColumn" text="Current" prefWidth="70"/>
+            <TableColumn fx:id="changeColumn" text="Change" prefWidth="70"/>
+            <TableColumn fx:id="notesColumn" text="Notes" prefWidth="200"/>
+        </columns>
+    </TableView>
+</VBox>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="10" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.example.nonprofitmanagementsystem.controller.AdminAccessLogController">
+    <Label text="Access Log" style="-fx-font-size: 18; -fx-font-weight: bold;"/>
+    <Label text="Every attempt to view or change beneficiary data, and whether it was allowed."
+           wrapText="true"/>
+
+    <ListView fx:id="logList" VBox.vgrow="ALWAYS">
+        <placeholder>
+            <Label text="Nothing has been logged yet."/>
+        </placeholder>
+    </ListView>
+</VBox>

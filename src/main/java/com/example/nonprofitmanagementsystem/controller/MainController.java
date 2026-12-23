@@ -25,15 +25,33 @@ public class MainController {
         addMenuButton("My Profile", "profile.fxml");
         UserRole role = user.getRole();
         if (role == UserRole.ADMINISTRATOR) {
-            addMenuButton("Admin Panel", "admin-home.fxml");
+            addMenuButton("Users", "admin-users.fxml");
+            addMenuButton("Beneficiaries", "admin-beneficiaries.fxml");
+            addMenuButton("Events", "admin-events.fxml");
+            addMenuButton("Volunteers", "admin-volunteers.fxml");
+            addMenuButton("Resources", "admin-resources.fxml");
+            addMenuButton("Requests", "admin-requests.fxml");
+            addMenuButton("Assessments", "admin-assessments.fxml");
+            addMenuButton("Documents", "admin-documents.fxml");
+            addMenuButton("Communication", "admin-communication.fxml");
+            addMenuButton("Access Log", "admin-access-log.fxml");
         } else {
             addMenuButton("Events", "events.fxml");
         }
-        if (role == UserRole.DONOR) addMenuButton("My Donations", "donations.fxml");
-        if (role == UserRole.VOLUNTEER) addMenuButton("My Assignments", "assignments.fxml");
-        if (role == UserRole.BENEFICIARY) addMenuButton("Assistance", "assistance.fxml");
+        if (role == UserRole.DONOR) {
+            addMenuButton("My Donations", "donations.fxml");
+            addMenuButton("My Documents", "documents.fxml");
+        }
+        if (role == UserRole.VOLUNTEER) {
+            addMenuButton("My Assignments", "assignments.fxml");
+            addMenuButton("My Certificates", "certificates.fxml");
+        }
+        if (role == UserRole.BENEFICIARY) {
+            addMenuButton("Assistance", "assistance.fxml");
+            addMenuButton("My Progress", "progress.fxml");
+        }
 
-        showPage(role == UserRole.ADMINISTRATOR ? "admin-home.fxml" : "events.fxml");
+        showPage(role == UserRole.ADMINISTRATOR ? "admin-users.fxml" : "events.fxml");
     }
 
     private void addMenuButton(String text, String fxml) {

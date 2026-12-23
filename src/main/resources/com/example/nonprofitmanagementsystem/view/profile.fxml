@@ -6,6 +6,7 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.VBox?>
 
@@ -50,6 +51,13 @@
             <Separator/>
             <Label text="Donor details" style="-fx-font-weight: bold;"/>
             <Label fx:id="totalDonatedLabel"/>
+            <GridPane hgap="10" vgap="8">
+                <Label text="Donation preference" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <TextField fx:id="donationPreferenceField" prefWidth="260" promptText="e.g. Education, food drives"
+                           GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+            </GridPane>
+            <Button text="Save donor details" onAction="#onSaveDonorDetails"/>
+            <Label fx:id="donorMessage" wrapText="true"/>
         </VBox>
 
         <VBox fx:id="volunteerBox" spacing="8" visible="false" managed="false">
@@ -63,6 +71,9 @@
                 <Label text="Skills" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
                 <TextField fx:id="skillsField" promptText="Comma separated, e.g. Teaching, Driving"
                            GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Preferred activities" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <TextField fx:id="preferredActivitiesField" promptText="Comma separated, e.g. Outreach, Workshops"
+                           GridPane.rowIndex="2" GridPane.columnIndex="1"/>
             </GridPane>
             <Button text="Save volunteer details" onAction="#onSaveVolunteerDetails"/>
             <Label fx:id="volunteerMessage" wrapText="true"/>
@@ -71,9 +82,18 @@
         <VBox fx:id="beneficiaryBox" spacing="8" visible="false" managed="false">
             <Separator/>
             <Label text="Beneficiary details" style="-fx-font-weight: bold;"/>
-            <Label fx:id="familySizeLabel"/>
             <Label fx:id="eligibilityLabel"/>
-            <Label fx:id="needsLabel" wrapText="true"/>
+            <GridPane hgap="10" vgap="8">
+                <Label text="Family size" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <TextField fx:id="familySizeField" prefWidth="80" maxWidth="80"
+                           GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Needs" GridPane.rowIndex="1" GridPane.columnIndex="0" GridPane.valignment="TOP"/>
+                <!-- One CheckBox per need category, added by the controller since the categories come from the database -->
+                <FlowPane fx:id="needsBox" hgap="15" vgap="8" prefWrapLength="420"
+                          GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+            </GridPane>
+            <Button text="Save beneficiary details" onAction="#onSaveBeneficiaryDetails"/>
+            <Label fx:id="beneficiaryMessage" wrapText="true"/>
         </VBox>
     </VBox>
 </ScrollPane>

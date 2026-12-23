@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.example.nonprofitmanagementsystem.controller.AdminCommunicationController">
+    <VBox spacing="10">
+        <Label text="Communication" style="-fx-font-size: 18; -fx-font-weight: bold;"/>
+
+        <Label text="Send a notification" style="-fx-font-weight: bold;"/>
+        <GridPane hgap="10" vgap="8">
+            <Label text="Recipients" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+            <ComboBox fx:id="recipientsBox" prefWidth="260" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+            <Label text="Channel" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+            <ComboBox fx:id="channelBox" prefWidth="260" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+            <Label text="Subject" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+            <TextField fx:id="subjectField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+            <Label text="Message" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+            <TextArea fx:id="messageArea" prefRowCount="5" prefWidth="420" wrapText="true"
+                      GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        </GridPane>
+        <Button text="Send" onAction="#onSend"/>
+        <Label fx:id="sendMessageLabel" wrapText="true"/>
+
+        <Separator/>
+        <Label text="Publish an outreach post" style="-fx-font-weight: bold;"/>
+        <Label text="Posted to the organization's social media channel."/>
+        <TextArea fx:id="postArea" prefRowCount="4" maxWidth="520" wrapText="true"/>
+        <Button text="Publish" onAction="#onPublish"/>
+        <Label fx:id="publishMessageLabel" wrapText="true"/>
+    </VBox>
+</ScrollPane>

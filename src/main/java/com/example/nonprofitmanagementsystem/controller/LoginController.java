@@ -1,7 +1,7 @@
 package com.example.nonprofitmanagementsystem.controller;
 
-import com.example.nonprofitmanagementsystem.config.AppContext;
 import com.example.nonprofitmanagementsystem.config.ConfigurationManager;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -21,7 +21,7 @@ public class LoginController {
     @FXML
     private void onLogin() {
         try {
-            AppContext.getInstance().login(emailField.getText(), passwordField.getText());
+            NonProfitSystemFacade.getInstance().login(emailField.getText(), passwordField.getText());
             Navigator.showScene("main.fxml", "Dashboard");
         } catch (RuntimeException e) {
             messageLabel.setText(e.getMessage());

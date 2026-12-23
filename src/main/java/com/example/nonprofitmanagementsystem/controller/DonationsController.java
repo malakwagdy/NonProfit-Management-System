@@ -1,6 +1,5 @@
 package com.example.nonprofitmanagementsystem.controller;
 
-import com.example.nonprofitmanagementsystem.config.AppContext;
 import com.example.nonprofitmanagementsystem.config.ConfigurationManager;
 import com.example.nonprofitmanagementsystem.donation.DonatedItem;
 import com.example.nonprofitmanagementsystem.donation.Donation;
@@ -9,6 +8,7 @@ import com.example.nonprofitmanagementsystem.donation.DonationRequest;
 import com.example.nonprofitmanagementsystem.donation.DonationType;
 import com.example.nonprofitmanagementsystem.donation.ItemCategory;
 import com.example.nonprofitmanagementsystem.donation.ItemCondition;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import com.example.nonprofitmanagementsystem.user.Donor;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
@@ -57,8 +57,8 @@ public class DonationsController {
 
     @FXML private Label messageLabel;
 
-    private final DonationManager donationManager = AppContext.getInstance().getDonationManager();
-    private final Donor donor = (Donor) AppContext.getInstance().getCurrentUser();
+    private final DonationManager donationManager = NonProfitSystemFacade.getInstance().getDonationManager();
+    private final Donor donor = (Donor) NonProfitSystemFacade.getInstance().getCurrentUser();
     private final String currency = ConfigurationManager.getInstance().getDefaultCurrency();
 
     @FXML

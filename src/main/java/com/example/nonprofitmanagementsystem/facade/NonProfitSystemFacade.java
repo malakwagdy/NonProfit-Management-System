@@ -10,6 +10,8 @@ import com.example.nonprofitmanagementsystem.communication.LoggingDecorator;
 import com.example.nonprofitmanagementsystem.communication.NotificationChannel;
 import com.example.nonprofitmanagementsystem.communication.SMSSender;
 import com.example.nonprofitmanagementsystem.config.ConfigurationManager;
+import com.example.nonprofitmanagementsystem.config.DatabaseManager;
+import com.example.nonprofitmanagementsystem.config.DemoData;
 import com.example.nonprofitmanagementsystem.documents.DocumentManager;
 import com.example.nonprofitmanagementsystem.documents.DonationReceipt;
 import com.example.nonprofitmanagementsystem.documents.VolunteerCertificate;
@@ -47,13 +49,15 @@ import com.example.nonprofitmanagementsystem.volunteer.VolunteerAssignment;
 import com.example.nonprofitmanagementsystem.volunteer.VolunteerCommandInvoker;
 import com.example.nonprofitmanagementsystem.volunteer.VolunteerManager;
 
-import java.util.ArrayList;
+import java.sql.SQLException;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class NonProfitSystemFacade {
     private static NonProfitSystemFacade instance;
-
+    private final DatabaseManager db;
     private final UserManager userManager;
     private final DonationManager donationManager;
     private final EventManager eventManager;
@@ -66,7 +70,7 @@ public class NonProfitSystemFacade {
     private BeneficiaryService beneficiaryService;
     private User currentUser;
     // The database returns a new object on every login, so the first one is kept and reused
-    private final ArrayList<User> sessionUsers = new ArrayList<>();
+    private final Map<Integer, User> knownUsers = new HashMap<>();
 
     // Setup
 
@@ -78,14 +82,22 @@ public class NonProfitSystemFacade {
     }
 
     private NonProfitSystemFacade() {
+        db = DatabaseManager.getInstance();
+        try {
+            if (!db.loadConfiguration()) {
+                db.saveConfiguration();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Database error", e);
+        }
         communicationManager = new CommunicationManager();
         userManager = new UserManager();
-        eventManager = new EventManager(communicationManager);
-        volunteerManager = new VolunteerManager(communicationManager, userManager);
-        volunteerInvoker = new VolunteerCommandInvoker();
-        beneficiaryManager = new BeneficiaryManager(communicationManager, userManager);
-        donationManager = new DonationManager(communicationManager, userManager);
-        documentManager = new DocumentManager(donationManager);
+        eventManager = new EventManager(communicationManager, db);
+        volunteerManager = new VolunteerManager(communicationManager, userManager, db);
+        volunteerInvoker = new VolunteerCommandInvoker(db);
+        beneficiaryManager = new BeneficiaryManager(communicationManager, userManager, db);
+        donationManager = new DonationManager(communicationManager, userManager, db);
+        documentManager = new DocumentManager(donationManager, db);
 
         initializeSystem();
     }
@@ -112,6 +124,28 @@ public class NonProfitSystemFacade {
         donationManager.setDonationStrategy(new OnlineDonationStrategy(gateways));
         donationManager.setDonationStrategy(new CheckDonationStrategy(true));
         donationManager.setDonationStrategy(new InKindDonationStrategy(Arrays.asList(ItemCategory.values())));
+
+        DatabaseManager.SavedData data;
+        try {
+            data = db.loadAll();
+        } catch (SQLException e) {
+            throw new RuntimeException("Database error", e);
+        }
+
+        for (User user : data.users) {
+            knownUsers.put(user.getUserId(), user);
+            if (user instanceof Volunteer) volunteerManager.registerVolunteer((Volunteer) user);
+            if (user instanceof Beneficiary) beneficiaryManager.registerBeneficiary((Beneficiary) user);
+        }
+
+        eventManager.restore(data.events, data.donorSubscriptions, data.remindedEventIds);
+        volunteerManager.restore(data.assignments);
+        donationManager.restore(data.donations);
+        beneficiaryManager.restore(data.resources, data.distributions, data.assessments);
+        documentManager.restore(data.documents);
+        volunteerInvoker.restoreAuditLog(data.auditLog);
+
+        DemoData.load(this);
     }
 
     // Managers
@@ -157,13 +191,12 @@ public class NonProfitSystemFacade {
     public User login(String email, String password) {
         User user = userManager.login(email, password);
 
-        for (User existing : sessionUsers) {
-            if (existing.getUserId() == user.getUserId()) {
-                return startSession(existing);
-            }
+        User existing = knownUsers.get(user.getUserId());
+        if (existing != null) {
+            return startSession(existing);
         }
 
-        sessionUsers.add(user);
+        knownUsers.put(user.getUserId(), user);
         if (user instanceof Volunteer) {
             volunteerManager.registerVolunteer((Volunteer) user);
         }
@@ -234,6 +267,18 @@ public class NonProfitSystemFacade {
         return command.getCreatedAssignment();
     }
 
+    public VolunteerAssignment assignVolunteer(int volunteerId, int eventId, String task, Administrator admin) {
+        Volunteer volunteer = volunteerManager.getVolunteerByID(volunteerId);
+        if (volunteer == null) {
+            return null;
+        }
+        Event event = findEvent(eventId);
+
+        AssignVolunteerCommand command = new AssignVolunteerCommand(volunteerManager, volunteer, event, task, admin);
+        volunteerInvoker.executeCommand(command);
+        return command.getCreatedAssignment();
+    }
+
     public boolean recordVolunteerHours(int assignmentId, double hours, Administrator admin) {
         VolunteerAssignment assignment = volunteerManager.getAssignmentById(assignmentId);
         if (assignment == null) {
@@ -274,8 +319,12 @@ public class NonProfitSystemFacade {
         if (!approve) {
             return beneficiaryService.rejectDistribution(distributionId, admin, reason);
         }
-        if (!beneficiaryService.approveDistribution(distributionId, admin, reason)) {
-            return false;
+        return beneficiaryService.approveDistribution(distributionId, admin, reason);
+    }
+
+    public boolean distributeResource(int distributionId, Administrator admin) {
+        if (beneficiaryService == null) {
+            throw new SecurityException("Please log in first.");
         }
         return beneficiaryService.distributeResource(distributionId, admin);
     }
@@ -300,11 +349,13 @@ public class NonProfitSystemFacade {
 
     public int generateAnnualTaxDocuments(int year) {
         int count = 0;
-        for (User user : userManager.getUsersByRole(UserRole.DONOR)) {
-            Donor donor = (Donor) user;
-            if (!donationManager.getDonationsByDonorAndYear(donor.getUserId(), year).isEmpty()) {
-                documentManager.generateTaxDocument(donor, year);
-                count++;
+        for (User user : knownUsers.values()) {
+            if (user instanceof Donor) {
+                Donor donor = (Donor) user;
+                if (!donationManager.getDonationsByDonorAndYear(donor.getUserId(), year).isEmpty()) {
+                    documentManager.generateTaxDocument(donor, year);
+                    count++;
+                }
             }
         }
         return count;
@@ -314,7 +365,7 @@ public class NonProfitSystemFacade {
 
     private User startSession(User user) {
         currentUser = user;
-        beneficiaryService = new BeneficiaryAccessProxy(beneficiaryManager, user);
+        beneficiaryService = new BeneficiaryAccessProxy(beneficiaryManager, user, db);
         return currentUser;
     }
 

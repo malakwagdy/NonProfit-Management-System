@@ -1,6 +1,6 @@
 package com.example.nonprofitmanagementsystem.controller;
 
-import com.example.nonprofitmanagementsystem.config.AppContext;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import com.example.nonprofitmanagementsystem.user.Volunteer;
 import com.example.nonprofitmanagementsystem.volunteer.VolunteerAssignment;
 import javafx.beans.property.SimpleStringProperty;
@@ -24,8 +24,8 @@ public class AssignmentsController {
 
     @FXML
     private void initialize() {
-        AppContext context = AppContext.getInstance();
-        Volunteer volunteer = (Volunteer) context.getCurrentUser();
+        NonProfitSystemFacade facade = NonProfitSystemFacade.getInstance();
+        Volunteer volunteer = (Volunteer) facade.getCurrentUser();
 
         eventColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getEvent().getEventName()));
         dateColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getEvent().getEventDate().format(DATE_FORMAT)));
@@ -34,6 +34,6 @@ public class AssignmentsController {
         statusColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatus().toString()));
 
         totalHoursLabel.setText("Total hours volunteered: " + volunteer.getTotalHoursVolunteered());
-        assignmentsTable.getItems().setAll(context.getVolunteerManager().getAssignmentsForVolunteer(volunteer));
+        assignmentsTable.getItems().setAll(facade.getVolunteerManager().getAssignmentsForVolunteer(volunteer));
     }
 }

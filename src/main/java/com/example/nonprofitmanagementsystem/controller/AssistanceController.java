@@ -3,7 +3,7 @@ package com.example.nonprofitmanagementsystem.controller;
 import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryService;
 import com.example.nonprofitmanagementsystem.beneficiary.Resource;
 import com.example.nonprofitmanagementsystem.beneficiary.ResourceDistribution;
-import com.example.nonprofitmanagementsystem.config.AppContext;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import com.example.nonprofitmanagementsystem.user.Beneficiary;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
@@ -34,8 +34,8 @@ public class AssistanceController {
     @FXML private TableColumn<ResourceDistribution, String> requestStatusColumn;
     @FXML private TableColumn<ResourceDistribution, String> requestReasonColumn;
 
-    private final BeneficiaryService beneficiaryService = AppContext.getInstance().getBeneficiaryService();
-    private final Beneficiary beneficiary = (Beneficiary) AppContext.getInstance().getCurrentUser();
+    private final BeneficiaryService beneficiaryService = NonProfitSystemFacade.getInstance().getBeneficiaryService();
+    private final Beneficiary beneficiary = (Beneficiary) NonProfitSystemFacade.getInstance().getCurrentUser();
 
     @FXML
     private void initialize() {

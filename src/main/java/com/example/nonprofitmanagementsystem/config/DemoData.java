@@ -7,6 +7,7 @@ import com.example.nonprofitmanagementsystem.beneficiary.ResourceCategory;
 import com.example.nonprofitmanagementsystem.event.Event;
 import com.example.nonprofitmanagementsystem.event.EventManager;
 import com.example.nonprofitmanagementsystem.event.EventType;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import com.example.nonprofitmanagementsystem.user.Administrator;
 
 import java.time.LocalDateTime;
@@ -15,15 +16,15 @@ import java.time.LocalDateTime;
 // come in phase 2, so the app starts with this hardcoded data instead.
 public class DemoData {
 
-    public static void load(AppContext context) {
+    public static void load(NonProfitSystemFacade facade) {
         // Not a real account; only used to pass the admin checks while seeding
         Administrator systemAdmin = new Administrator(0, "System", "Admin",
                 "admin@hopefoundation.org", "", "", "");
-        if (context.getEventManager().getAllEvents().isEmpty()) {
-            loadEvents(context.getEventManager(), systemAdmin);
+        if (facade.getEventManager().getAllEvents().isEmpty()) {
+            loadEvents(facade.getEventManager(), systemAdmin);
         }
-        if (context.getBeneficiaryManager().getAllResources().isEmpty()) {
-            loadResources(context.getBeneficiaryManager());
+        if (facade.getBeneficiaryManager().getAllResources().isEmpty()) {
+            loadResources(facade.getBeneficiaryManager());
         }
     }
 

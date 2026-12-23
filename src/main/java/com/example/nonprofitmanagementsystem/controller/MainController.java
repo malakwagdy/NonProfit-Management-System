@@ -1,6 +1,6 @@
 package com.example.nonprofitmanagementsystem.controller;
 
-import com.example.nonprofitmanagementsystem.config.AppContext;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import com.example.nonprofitmanagementsystem.user.User;
 import com.example.nonprofitmanagementsystem.user.UserRole;
 import javafx.fxml.FXML;
@@ -19,7 +19,7 @@ public class MainController {
 
     @FXML
     private void initialize() {
-        User user = AppContext.getInstance().getCurrentUser();
+        User user = NonProfitSystemFacade.getInstance().getCurrentUser();
         welcomeLabel.setText("Welcome, " + user.getFullName() + " (" + user.getRole() + ")");
 
         addMenuButton("My Profile", "profile.fxml");
@@ -69,7 +69,7 @@ public class MainController {
 
     @FXML
     private void onLogout() {
-        AppContext.getInstance().logout();
+        NonProfitSystemFacade.getInstance().logout();
         Navigator.showScene("login.fxml", "Login");
     }
 }

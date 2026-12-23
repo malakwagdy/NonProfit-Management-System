@@ -1,6 +1,6 @@
 package com.example.nonprofitmanagementsystem.controller;
 
-import com.example.nonprofitmanagementsystem.config.AppContext;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import com.example.nonprofitmanagementsystem.user.SignUpRequest;
 import com.example.nonprofitmanagementsystem.user.UserRole;
 import javafx.fxml.FXML;
@@ -60,10 +60,10 @@ public class SignUpController {
         }
 
         try {
-            AppContext.getInstance().getUserManager().signUp(request);
+            NonProfitSystemFacade.getInstance().signUp(request);
             messageLabel.setStyle("-fx-text-fill: green;");
             messageLabel.setText("Account created. You can now log in.");
-            AppContext.getInstance().login(request.getEmail(), request.getPassword());
+            NonProfitSystemFacade.getInstance().login(request.getEmail(), request.getPassword());
             Navigator.showScene("main.fxml", "Dashboard");
         } catch (RuntimeException e) {
             showError(e.getMessage());

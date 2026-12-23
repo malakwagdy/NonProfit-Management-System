@@ -1,7 +1,7 @@
 package com.example.nonprofitmanagementsystem.controller;
 
-import com.example.nonprofitmanagementsystem.config.AppContext;
 import com.example.nonprofitmanagementsystem.config.ConfigurationManager;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import com.example.nonprofitmanagementsystem.user.Beneficiary;
 import com.example.nonprofitmanagementsystem.user.Donor;
 import com.example.nonprofitmanagementsystem.user.User;
@@ -48,12 +48,12 @@ public class ProfileController {
     @FXML private FlowPane needsBox;
     @FXML private Label beneficiaryMessage;
 
-    private final AppContext context = AppContext.getInstance();
+    private final NonProfitSystemFacade facade = NonProfitSystemFacade.getInstance();
     private User user;
 
     @FXML
     private void initialize() {
-        user = context.getCurrentUser();
+        user = facade.getCurrentUser();
         firstNameField.setText(user.getFirstName());
         lastNameField.setText(user.getLastName());
         emailField.setText(user.getEmail());
@@ -90,7 +90,7 @@ public class ProfileController {
     @FXML
     private void onSaveDetails() {
         try {
-            context.getUserManager().updateProfile(user, firstNameField.getText(), lastNameField.getText(),
+            facade.getUserManager().updateProfile(user, firstNameField.getText(), lastNameField.getText(),
                     emailField.getText(), phoneField.getText(), addressField.getText());
             showSuccess(detailsMessage, "Details saved.");
         } catch (RuntimeException e) {
@@ -105,7 +105,7 @@ public class ProfileController {
             return;
         }
         try {
-            context.getUserManager().changePassword(user, oldPasswordField.getText(), newPasswordField.getText());
+            facade.getUserManager().changePassword(user, oldPasswordField.getText(), newPasswordField.getText());
             oldPasswordField.clear();
             newPasswordField.clear();
             confirmPasswordField.clear();
@@ -118,7 +118,7 @@ public class ProfileController {
     @FXML
     private void onSaveVolunteerDetails() {
         try {
-            context.getVolunteerManager().updateVolunteerDetails((Volunteer) user, availabilityField.getText(),
+            facade.getVolunteerManager().updateVolunteerDetails((Volunteer) user, availabilityField.getText(),
                     Arrays.asList(skillsField.getText().split(",")));
             // TODO: save preferredActivitiesField too
             showSuccess(volunteerMessage, "Volunteer details saved.");

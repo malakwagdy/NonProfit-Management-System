@@ -1,9 +1,9 @@
 package com.example.nonprofitmanagementsystem.controller;
 
-import com.example.nonprofitmanagementsystem.config.AppContext;
 import com.example.nonprofitmanagementsystem.event.Event;
 import com.example.nonprofitmanagementsystem.event.EventManager;
 import com.example.nonprofitmanagementsystem.event.EventRegistration;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import com.example.nonprofitmanagementsystem.user.Donor;
 import com.example.nonprofitmanagementsystem.user.User;
 import javafx.beans.property.SimpleStringProperty;
@@ -31,8 +31,8 @@ public class EventsController {
     @FXML private Button unfollowButton;
     @FXML private Label messageLabel;
 
-    private final EventManager eventManager = AppContext.getInstance().getEventManager();
-    private final User user = AppContext.getInstance().getCurrentUser();
+    private final EventManager eventManager = NonProfitSystemFacade.getInstance().getEventManager();
+    private final User user = NonProfitSystemFacade.getInstance().getCurrentUser();
 
     @FXML
     private void initialize() {

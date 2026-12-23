@@ -25,8 +25,31 @@ public class EventRegistration {
         this.ticketNumber = generateTicketNumber();
         this.attendanceStatus = AttendanceStatus.REGISTERED;
     }
+
+    // Rebuilds a registration that was saved in the database
+    public EventRegistration(int registrationId, Event event, User participant, LocalDateTime registrationDate,
+                             String ticketNumber, AttendanceStatus attendanceStatus) {
+        if (event == null || participant == null || registrationDate == null
+                || ticketNumber == null || attendanceStatus == null) {
+            throw new IllegalArgumentException("Invalid registration details");
+        }
+        this.registrationId = registrationId;
+        this.event = event;
+        this.participant = participant;
+        this.registrationDate = registrationDate;
+        this.ticketNumber = ticketNumber;
+        this.attendanceStatus = attendanceStatus;
+
+        nextId = Math.max(nextId, registrationId + 1);
+        restoreTicketCounter(event.getEventType(), ticketNumber);
+        event.restoreRegistration(this);
+    }
+
     public int getRegistrationId() {
         return registrationId;
+    }
+    public LocalDateTime getRegistrationDate() {
+        return registrationDate;
     }
     public Event getEvent() {
         return event;
@@ -71,5 +94,14 @@ public class EventRegistration {
         };
         int nextNumber = ticketCounters.merge(type, 1, Integer::sum);
         return String.format("%s-%04d", prefix, nextNumber);
+    }
+
+    private static void restoreTicketCounter(EventType type, String ticketNumber) {
+        int dash = ticketNumber.lastIndexOf('-');
+        try {
+            int number = Integer.parseInt(ticketNumber.substring(dash + 1));
+            ticketCounters.merge(type, number, Math::max);
+        } catch (NumberFormatException e) {
+        }
     }
 }

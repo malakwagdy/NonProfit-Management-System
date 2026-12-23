@@ -19,8 +19,12 @@ public class DemoData {
         // Not a real account; only used to pass the admin checks while seeding
         Administrator systemAdmin = new Administrator(0, "System", "Admin",
                 "admin@hopefoundation.org", "", "", "");
-        loadEvents(context.getEventManager(), systemAdmin);
-        loadResources(context.getBeneficiaryManager());
+        if (context.getEventManager().getAllEvents().isEmpty()) {
+            loadEvents(context.getEventManager(), systemAdmin);
+        }
+        if (context.getBeneficiaryManager().getAllResources().isEmpty()) {
+            loadResources(context.getBeneficiaryManager());
+        }
     }
 
     private static void loadEvents(EventManager eventManager, Administrator admin) {

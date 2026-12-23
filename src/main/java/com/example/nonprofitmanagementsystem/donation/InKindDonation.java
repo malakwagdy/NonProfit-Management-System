@@ -1,5 +1,6 @@
 package com.example.nonprofitmanagementsystem.donation;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import com.example.nonprofitmanagementsystem.user.Donor;
@@ -12,6 +13,15 @@ public class InKindDonation extends Donation{
         super(donationId, donor, calculateInitialValue(items), description);
         this.items = items != null ? items : new ArrayList<>();
         this.estimatedValue = getAmount();
+    }
+
+    // Rebuilds an in-kind donation that was saved in the database
+    public InKindDonation(int donationId, Donor donor, String description,
+                          LocalDateTime donationDate, DonationStatus status,
+                          List<DonatedItem> items, double estimatedValue) {
+        super(donationId, donor, estimatedValue, description, donationDate, status);
+        this.items = items != null ? items : new ArrayList<>();
+        this.estimatedValue = estimatedValue;
     }
 
     public void addItem(DonatedItem item) {

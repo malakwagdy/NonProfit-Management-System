@@ -37,6 +37,21 @@ public class Event implements EventSubject{
         this.registrations = new ArrayList<EventRegistration>();
     }
 
+    // Rebuilds an event that was saved in the database
+    public Event(int eventId, String eventName, String description, EventType eventType, LocalDateTime eventDate,
+                 String location, int capacity, EventStatus status) {
+        this(eventId, eventName, description, eventType, eventDate, location, capacity);
+        if (status == null) {
+            throw new IllegalArgumentException("Event status is required");
+        }
+        switch (status) {
+            case SCHEDULED: this.state = ScheduledState.getInstance(); break;
+            case FULL:      this.state = FullState.getInstance();      break;
+            case COMPLETED: this.state = CompletedState.getInstance(); break;
+            case CANCELLED: this.state = CancelledState.getInstance(); break;
+        }
+    }
+
     public int getEventId() {
         return eventId;
     }
@@ -132,13 +147,19 @@ public class Event implements EventSubject{
     // Rejects duplicates, then creates and stores the registration
     EventRegistration addRegistration(User user) {
         for (EventRegistration r : registrations) {
-            if (r.getParticipant().equals(user) && r.getAttendanceStatus() != AttendanceStatus.CANCELLED) {
+            if (r.getParticipant().getUserId() == user.getUserId()
+                    && r.getAttendanceStatus() != AttendanceStatus.CANCELLED) {
                 throw new IllegalStateException("User is already registered");
             }
         }
         EventRegistration registration = new EventRegistration(this, user); // constructor generates the ticket number
         registrations.add(registration);
         return registration;
+    }
+
+    // Used when loading registrations from the database
+    void restoreRegistration(EventRegistration registration) {
+        registrations.add(registration);
     }
 
     // Cancels an active registration (kept for history); false if not found or already cancelled

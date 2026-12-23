@@ -9,6 +9,7 @@ import com.example.nonprofitmanagementsystem.communication.FormattingDecorator;
 import com.example.nonprofitmanagementsystem.communication.LoggingDecorator;
 import com.example.nonprofitmanagementsystem.communication.NotificationChannel;
 import com.example.nonprofitmanagementsystem.communication.SMSSender;
+import com.example.nonprofitmanagementsystem.documents.DocumentManager;
 import com.example.nonprofitmanagementsystem.donation.CheckDonationCreator;
 import com.example.nonprofitmanagementsystem.donation.CheckDonationStrategy;
 import com.example.nonprofitmanagementsystem.donation.DonationManager;
@@ -27,31 +28,46 @@ import com.example.nonprofitmanagementsystem.user.Beneficiary;
 import com.example.nonprofitmanagementsystem.user.User;
 import com.example.nonprofitmanagementsystem.user.UserManager;
 import com.example.nonprofitmanagementsystem.user.Volunteer;
+import com.example.nonprofitmanagementsystem.volunteer.VolunteerCommandInvoker;
 import com.example.nonprofitmanagementsystem.volunteer.VolunteerManager;
 
-import java.util.ArrayList;
+import java.sql.SQLException;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 // Singleton: holds the one shared instance of every manager and the logged-in user,
 // so every GUI controller works on the same data.
 public class AppContext {
     private static AppContext instance;
 
+    private final DatabaseManager db;
     private final CommunicationManager communicationManager;
     private final UserManager userManager;
     private final EventManager eventManager;
     private final DonationManager donationManager;
+    private final DocumentManager documentManager;
     private final VolunteerManager volunteerManager;
+    private final VolunteerCommandInvoker volunteerCommandInvoker;
     private final BeneficiaryManager beneficiaryManager;
 
     private User currentUser;
     // Proxy: controls what the logged-in user can do with beneficiary data (null when logged out)
     private BeneficiaryService beneficiaryService;
-    // Users who logged in during this run (see login)
-    private final ArrayList<User> sessionUsers = new ArrayList<>();
+    // Shared user instances loaded from the database or logged in during this run
+    private final Map<Integer, User> knownUsers = new HashMap<>();
 
     private AppContext() {
+        db = DatabaseManager.getInstance();
+        try {
+            if (!db.loadConfiguration()) {
+                db.saveConfiguration();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Database error", e);
+        }
+
         ConfigurationManager config = ConfigurationManager.getInstance();
 
         communicationManager = new CommunicationManager();
@@ -66,11 +82,12 @@ public class AppContext {
         communicationManager.addChannel(NotificationChannel.SMS, new SMSSender("DemoSMS", "+201000000000"));
 
         userManager = new UserManager();
-        eventManager = new EventManager(communicationManager);
-        volunteerManager = new VolunteerManager(communicationManager, userManager);
-        beneficiaryManager = new BeneficiaryManager(communicationManager, userManager);
+        eventManager = new EventManager(communicationManager, db);
+        volunteerManager = new VolunteerManager(communicationManager, userManager, db);
+        volunteerCommandInvoker = new VolunteerCommandInvoker(db);
+        beneficiaryManager = new BeneficiaryManager(communicationManager, userManager, db);
 
-        donationManager = new DonationManager(communicationManager, userManager);
+        donationManager = new DonationManager(communicationManager, userManager, db);
         donationManager.registerCreator(new OnlineDonationCreator());
         donationManager.registerCreator(new CheckDonationCreator());
         donationManager.registerCreator(new InKindDonationCreator());
@@ -81,6 +98,27 @@ public class AppContext {
         donationManager.setDonationStrategy(new OnlineDonationStrategy(gateways));
         donationManager.setDonationStrategy(new CheckDonationStrategy(true));
         donationManager.setDonationStrategy(new InKindDonationStrategy(Arrays.asList(ItemCategory.values())));
+        documentManager = new DocumentManager(donationManager, db);
+
+        DatabaseManager.SavedData data;
+        try {
+            data = db.loadAll();
+        } catch (SQLException e) {
+            throw new RuntimeException("Database error", e);
+        }
+
+        for (User user : data.users) {
+            knownUsers.put(user.getUserId(), user);
+            if (user instanceof Volunteer) volunteerManager.registerVolunteer((Volunteer) user);
+            if (user instanceof Beneficiary) beneficiaryManager.registerBeneficiary((Beneficiary) user);
+        }
+
+        eventManager.restore(data.events, data.donorSubscriptions, data.remindedEventIds);
+        volunteerManager.restore(data.assignments);
+        donationManager.restore(data.donations);
+        beneficiaryManager.restore(data.resources, data.distributions, data.assessments);
+        documentManager.restore(data.documents);
+        volunteerCommandInvoker.restoreAuditLog(data.auditLog);
 
         DemoData.load(this);
     }
@@ -93,16 +131,14 @@ public class AppContext {
     public User login(String email, String password) {
         User user = userManager.login(email, password);
 
-        // The database returns a new object on every fetch. If this user already logged in during
-        // this run, keep using the same object, so their registrations, subscriptions and requests
-        // still point to them.
-        for (User existing : sessionUsers) {
-            if (existing.getUserId() == user.getUserId()) {
-                return startSession(existing);
-            }
+        // The database returns a new object on every fetch. Keep using the known object if present,
+        // so registrations, subscriptions, assignments and requests still point to them.
+        User existing = knownUsers.get(user.getUserId());
+        if (existing != null) {
+            return startSession(existing);
         }
 
-        sessionUsers.add(user);
+        knownUsers.put(user.getUserId(), user);
         if (user instanceof Volunteer) volunteerManager.registerVolunteer((Volunteer) user);
         if (user instanceof Beneficiary) beneficiaryManager.registerBeneficiary((Beneficiary) user);
         return startSession(user);
@@ -110,7 +146,7 @@ public class AppContext {
 
     private User startSession(User user) {
         currentUser = user;
-        beneficiaryService = new BeneficiaryAccessProxy(beneficiaryManager, user);
+        beneficiaryService = new BeneficiaryAccessProxy(beneficiaryManager, user, db);
         return currentUser;
     }
 
@@ -125,7 +161,9 @@ public class AppContext {
     public UserManager getUserManager() { return userManager; }
     public EventManager getEventManager() { return eventManager; }
     public DonationManager getDonationManager() { return donationManager; }
+    public DocumentManager getDocumentManager() { return documentManager; }
     public VolunteerManager getVolunteerManager() { return volunteerManager; }
+    public VolunteerCommandInvoker getVolunteerCommandInvoker() { return volunteerCommandInvoker; }
     // The real manager, without access checks. GUI controllers should use getBeneficiaryService() instead.
     public BeneficiaryManager getBeneficiaryManager() { return beneficiaryManager; }
     public BeneficiaryService getBeneficiaryService() { return beneficiaryService; }

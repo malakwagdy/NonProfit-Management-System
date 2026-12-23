@@ -1,5 +1,6 @@
 package com.example.nonprofitmanagementsystem.documents;
 import com.example.nonprofitmanagementsystem.user.Donor;
+import java.time.LocalDateTime;
 
 public class TaxDocument extends Document {
     private Donor donor;
@@ -8,6 +9,15 @@ public class TaxDocument extends Document {
 
     public TaxDocument(int documentId, Donor donor, int taxYear, double totalEligibleDonations) {
         super(documentId);
+        this.donor = donor;
+        this.taxYear = taxYear;
+        this.totalEligibleDonations = totalEligibleDonations;
+    }
+
+    // Rebuilds a tax document that was saved in the database
+    public TaxDocument(int documentId, LocalDateTime createdDate, String content, String filePath,
+                       Donor donor, int taxYear, double totalEligibleDonations) {
+        super(documentId, createdDate, content, filePath);
         this.donor = donor;
         this.taxYear = taxYear;
         this.totalEligibleDonations = totalEligibleDonations;

@@ -23,6 +23,17 @@ public class VolunteerAssignment {
         this.hoursCompleted = 0.0;
         this.status = AssignmentStatus.ASSIGNED;
     }
+
+    // Rebuilds an assignment that was saved in the database
+    public VolunteerAssignment(int assignmentId, Volunteer volunteer, Event event, String taskDescription,
+                               LocalDateTime assignmentDate, double hoursCompleted, AssignmentStatus status) {
+        this(assignmentId, volunteer, event, taskDescription, assignmentDate);
+        if (status == null) {
+            throw new IllegalArgumentException("Assignment status is required");
+        }
+        this.hoursCompleted = hoursCompleted;
+        this.status = status;
+    }
     public int getAssignmentId() {
         return assignmentId;
     }

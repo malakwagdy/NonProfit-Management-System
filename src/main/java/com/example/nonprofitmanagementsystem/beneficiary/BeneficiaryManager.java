@@ -5,6 +5,7 @@ import com.example.nonprofitmanagementsystem.user.Beneficiary;
 import com.example.nonprofitmanagementsystem.user.EligibilityStatus;
 import com.example.nonprofitmanagementsystem.user.UserManager;
 import com.example.nonprofitmanagementsystem.communication.CommunicationManager;
+import com.example.nonprofitmanagementsystem.config.DatabaseManager;
 import com.example.nonprofitmanagementsystem.event.Event;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,10 +21,38 @@ public class BeneficiaryManager implements BeneficiaryService {
     private UserManager userManager;
     private int nextDistributionId = 1;
     private int nextAssessmentId = 1;
+    private final DatabaseManager db; // null: nothing is saved (tests)
 
     public BeneficiaryManager(CommunicationManager communicationManager, UserManager userManager) {
+        this(communicationManager, userManager, null);
+    }
+
+    public BeneficiaryManager(CommunicationManager communicationManager, UserManager userManager, DatabaseManager db) {
         this.communicationManager = communicationManager;
         this.userManager = userManager;
+        this.db = db;
+    }
+
+    // Puts back the saved resources, requests and assessments. Register the beneficiaries first.
+    public void restore(List<Resource> savedResources, List<ResourceDistribution> savedDistributions,
+                        List<ImpactAssessment> savedAssessments) {
+        resources.addAll(savedResources);
+        for (ResourceDistribution distribution : savedDistributions) {
+            distributions.add(distribution);
+            nextDistributionId = Math.max(nextDistributionId, distribution.getDistributionId() + 1);
+        }
+        for (ImpactAssessment assessment : savedAssessments) {
+            assessments.add(assessment);
+            nextAssessmentId = Math.max(nextAssessmentId, assessment.getAssessmentId() + 1);
+        }
+    }
+
+    public List<Resource> getAllResources() {
+        return new ArrayList<>(resources);
+    }
+
+    private void save(DatabaseManager.Write write) {
+        if (db != null) DatabaseManager.write(write);
     }
 
     @Override
@@ -83,6 +112,7 @@ public class BeneficiaryManager implements BeneficiaryService {
         for (Resource existing : resources)
             if (existing.getResourceId() == resource.getResourceId())
                 throw new IllegalArgumentException("Duplicate resource ID");
+        save(() -> db.saveResource(resource));
         resources.add(resource);
     }
 
@@ -103,6 +133,7 @@ public class BeneficiaryManager implements BeneficiaryService {
         if (!registered.isActive() || !stored.isActive())
             throw new IllegalStateException("Beneficiary and resource must be active");
         ResourceDistribution request = new ResourceDistribution(nextDistributionId, registered, stored, quantity);
+        save(() -> db.saveDistribution(request));
         distributions.add(request);
         nextDistributionId++;
         return request;
@@ -115,6 +146,7 @@ public class BeneficiaryManager implements BeneficiaryService {
         if (request == null) return false;
         checkEligible(request.getBeneficiary());
         request.approve(admin, reason);
+        save(() -> db.updateDistribution(request));
         notifyBeneficiary(request.getBeneficiary(), "Request approved");
         return true;
     }
@@ -125,6 +157,7 @@ public class BeneficiaryManager implements BeneficiaryService {
         ResourceDistribution request = findDistribution(distributionId);
         if (request == null) return false;
         request.reject(admin, reason);
+        save(() -> db.updateDistribution(request));
         notifyBeneficiary(request.getBeneficiary(), "Request reviewed; please contact the organization");
         return true;
     }
@@ -139,6 +172,10 @@ public class BeneficiaryManager implements BeneficiaryService {
         checkEligible(request.getBeneficiary());
         if (!request.getResource().reduceStock(request.getQuantity())) return false;
         request.markDistributed(admin);
+        save(() -> {
+            db.updateResource(request.getResource()); // stock went down
+            db.updateDistribution(request);
+        });
         notifyBeneficiary(request.getBeneficiary(), "Assistance delivered");
         return true;
     }
@@ -167,6 +204,7 @@ public class BeneficiaryManager implements BeneficiaryService {
         if (registered == null) throw new IllegalArgumentException("Beneficiary not registered");
         ImpactAssessment assessment = new ImpactAssessment(nextAssessmentId, registered, program,
                 indicator, baseline, current, notes);
+        save(() -> db.saveAssessment(assessment));
         assessments.add(assessment);
         nextAssessmentId++;
         return assessment;

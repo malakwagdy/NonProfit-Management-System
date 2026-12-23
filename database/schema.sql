@@ -329,5 +329,3 @@ CREATE TABLE IF NOT EXISTS AppConfiguration (
     tax_deductible_rate         NUMERIC(5,4) NOT NULL DEFAULT 0 CHECK (tax_deductible_rate BETWEEN 0 AND 1),
     reminder_hours_before_event INT          NOT NULL DEFAULT 24 CHECK (reminder_hours_before_event >= 0)
 );
-
-INSERT INTO AppConfiguration (config_id) VALUES (1) ON CONFLICT (config_id) DO NOTHING;

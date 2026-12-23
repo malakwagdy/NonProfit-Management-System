@@ -1,38 +1,19 @@
 package com.example.nonprofitmanagementsystem.facade;
 
-import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryAccessProxy;
 import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryManager;
 import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryService;
 import com.example.nonprofitmanagementsystem.communication.CommunicationManager;
-import com.example.nonprofitmanagementsystem.communication.EmailSender;
-import com.example.nonprofitmanagementsystem.communication.FormattingDecorator;
-import com.example.nonprofitmanagementsystem.communication.LoggingDecorator;
-import com.example.nonprofitmanagementsystem.communication.NotificationChannel;
-import com.example.nonprofitmanagementsystem.communication.SMSSender;
-import com.example.nonprofitmanagementsystem.config.ConfigurationManager;
+import com.example.nonprofitmanagementsystem.config.AppContext;
 import com.example.nonprofitmanagementsystem.documents.DocumentManager;
 import com.example.nonprofitmanagementsystem.documents.DonationReceipt;
 import com.example.nonprofitmanagementsystem.documents.VolunteerCertificate;
-import com.example.nonprofitmanagementsystem.donation.CheckDonationCreator;
-import com.example.nonprofitmanagementsystem.donation.CheckDonationStrategy;
 import com.example.nonprofitmanagementsystem.donation.Donation;
 import com.example.nonprofitmanagementsystem.donation.DonationManager;
 import com.example.nonprofitmanagementsystem.donation.DonationRequest;
-import com.example.nonprofitmanagementsystem.donation.InKindDonationCreator;
-import com.example.nonprofitmanagementsystem.donation.InKindDonationStrategy;
-import com.example.nonprofitmanagementsystem.donation.ItemCategory;
-import com.example.nonprofitmanagementsystem.donation.OnlineDonationCreator;
-import com.example.nonprofitmanagementsystem.donation.OnlineDonationStrategy;
-import com.example.nonprofitmanagementsystem.donation.PayPalAdapter;
-import com.example.nonprofitmanagementsystem.donation.PayPalClient;
-import com.example.nonprofitmanagementsystem.donation.PaymentGateway;
-import com.example.nonprofitmanagementsystem.donation.StripeAdapter;
-import com.example.nonprofitmanagementsystem.donation.StripeClient;
 import com.example.nonprofitmanagementsystem.event.Event;
 import com.example.nonprofitmanagementsystem.event.EventManager;
 import com.example.nonprofitmanagementsystem.event.EventRegistration;
 import com.example.nonprofitmanagementsystem.user.Administrator;
-import com.example.nonprofitmanagementsystem.user.Beneficiary;
 import com.example.nonprofitmanagementsystem.user.Donor;
 import com.example.nonprofitmanagementsystem.user.SignUpRequest;
 import com.example.nonprofitmanagementsystem.user.User;
@@ -47,13 +28,10 @@ import com.example.nonprofitmanagementsystem.volunteer.VolunteerAssignment;
 import com.example.nonprofitmanagementsystem.volunteer.VolunteerCommandInvoker;
 import com.example.nonprofitmanagementsystem.volunteer.VolunteerManager;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
 public class NonProfitSystemFacade {
     private static NonProfitSystemFacade instance;
 
+    private final AppContext context;
     private final UserManager userManager;
     private final DonationManager donationManager;
     private final EventManager eventManager;
@@ -62,11 +40,6 @@ public class NonProfitSystemFacade {
     private final BeneficiaryManager beneficiaryManager;
     private final DocumentManager documentManager;
     private final CommunicationManager communicationManager;
-
-    private BeneficiaryService beneficiaryService;
-    private User currentUser;
-    // The database returns a new object on every login, so the first one is kept and reused
-    private final ArrayList<User> sessionUsers = new ArrayList<>();
 
     // Setup
 
@@ -77,41 +50,17 @@ public class NonProfitSystemFacade {
         return instance;
     }
 
+    // Uses the managers in AppContext, which are connected to the database and shared with the GUI
     private NonProfitSystemFacade() {
-        communicationManager = new CommunicationManager();
-        userManager = new UserManager();
-        eventManager = new EventManager(communicationManager);
-        volunteerManager = new VolunteerManager(communicationManager, userManager);
-        volunteerInvoker = new VolunteerCommandInvoker();
-        beneficiaryManager = new BeneficiaryManager(communicationManager, userManager);
-        donationManager = new DonationManager(communicationManager, userManager);
-        documentManager = new DocumentManager(donationManager);
-
-        initializeSystem();
-    }
-
-    private void initializeSystem() {
-        ConfigurationManager config = ConfigurationManager.getInstance();
-
-        communicationManager.addChannel(NotificationChannel.EMAIL,
-                new LoggingDecorator(
-                        new FormattingDecorator(
-                                new EmailSender("smtp.hopefoundation.org", config.getOrganizationEmail()),
-                                config.getOrganizationName(),
-                                "Kind regards,\n" + config.getOrganizationName()),
-                        "notifications.log"));
-        communicationManager.addChannel(NotificationChannel.SMS, new SMSSender("DemoSMS", "+201000000000"));
-
-        donationManager.registerCreator(new OnlineDonationCreator());
-        donationManager.registerCreator(new CheckDonationCreator());
-        donationManager.registerCreator(new InKindDonationCreator());
-
-        List<PaymentGateway> gateways = Arrays.asList(
-                new StripeAdapter(new StripeClient("demo-key")),
-                new PayPalAdapter(new PayPalClient("demo-id", "demo-secret")));
-        donationManager.setDonationStrategy(new OnlineDonationStrategy(gateways));
-        donationManager.setDonationStrategy(new CheckDonationStrategy(true));
-        donationManager.setDonationStrategy(new InKindDonationStrategy(Arrays.asList(ItemCategory.values())));
+        context = AppContext.getInstance();
+        communicationManager = context.getCommunicationManager();
+        userManager = context.getUserManager();
+        eventManager = context.getEventManager();
+        volunteerManager = context.getVolunteerManager();
+        volunteerInvoker = context.getVolunteerCommandInvoker();
+        beneficiaryManager = context.getBeneficiaryManager();
+        donationManager = context.getDonationManager();
+        documentManager = context.getDocumentManager();
     }
 
     // Managers
@@ -155,31 +104,15 @@ public class NonProfitSystemFacade {
     }
 
     public User login(String email, String password) {
-        User user = userManager.login(email, password);
-
-        for (User existing : sessionUsers) {
-            if (existing.getUserId() == user.getUserId()) {
-                return startSession(existing);
-            }
-        }
-
-        sessionUsers.add(user);
-        if (user instanceof Volunteer) {
-            volunteerManager.registerVolunteer((Volunteer) user);
-        }
-        if (user instanceof Beneficiary) {
-            beneficiaryManager.registerBeneficiary((Beneficiary) user);
-        }
-        return startSession(user);
+        return context.login(email, password);
     }
 
     public void logout() {
-        currentUser = null;
-        beneficiaryService = null;
+        context.logout();
     }
 
     public User getCurrentUser() {
-        return currentUser;
+        return context.getCurrentUser();
     }
 
     // Donations
@@ -253,6 +186,7 @@ public class NonProfitSystemFacade {
     }
 
     public boolean undoLastVolunteerAction() {
+        User currentUser = getCurrentUser();
         if (!(currentUser instanceof Administrator)) {
             throw new SecurityException("Only an administrator can undo volunteer actions.");
         }
@@ -268,6 +202,7 @@ public class NonProfitSystemFacade {
 
     // Approving also delivers the resource; returns false if there was not enough stock
     public boolean handleDistribution(int distributionId, boolean approve, String reason, Administrator admin) {
+        BeneficiaryService beneficiaryService = getBeneficiaryService();
         if (beneficiaryService == null) {
             throw new SecurityException("Please log in first.");
         }
@@ -281,7 +216,7 @@ public class NonProfitSystemFacade {
     }
 
     public BeneficiaryService getBeneficiaryService() {
-        return beneficiaryService;
+        return context.getBeneficiaryService();
     }
 
     // Documents
@@ -311,12 +246,6 @@ public class NonProfitSystemFacade {
     }
 
     // Helpers
-
-    private User startSession(User user) {
-        currentUser = user;
-        beneficiaryService = new BeneficiaryAccessProxy(beneficiaryManager, user);
-        return currentUser;
-    }
 
     private Event findEvent(int eventId) {
         Event event = eventManager.getEventById(eventId);

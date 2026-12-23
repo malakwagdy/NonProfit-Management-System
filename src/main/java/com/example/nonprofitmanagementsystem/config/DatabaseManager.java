@@ -371,11 +371,12 @@ public class DatabaseManager {
     private List<NeedCategory> getNeeds(Connection conn, int userId) throws SQLException {
         List<NeedCategory> needs = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT need_id, category FROM BeneficiaryNeeds WHERE user_id = ? ORDER BY need_id")) {
+                "SELECT c.need_category_id, c.name, c.description FROM BeneficiaryNeeds n " +
+                        "JOIN NeedCategories c ON c.name = n.category WHERE n.user_id = ? ORDER BY n.need_id")) {
             ps.setInt(1, userId);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
-                needs.add(new NeedCategory(rs.getInt("need_id"), rs.getString("category"), ""));
+                needs.add(buildNeedCategory(rs));
             }
         }
         return needs;
@@ -470,9 +471,14 @@ public class DatabaseManager {
         }
     }
 
-    // Only the need's name is stored (in the category column).
+    // A need is stored by name and gets its id from NeedCategories, so the same need has the same id
+    // for every beneficiary. A need that is not in the lookup table yet is added to it.
     private void saveNeeds(Connection conn, Beneficiary beneficiary) throws SQLException {
         for (NeedCategory need : beneficiary.getNeeds()) {
+            update(conn, "INSERT INTO NeedCategories (need_category_id, name, description) " +
+                            "SELECT COALESCE(MAX(need_category_id), 0) + 1, ?, ? FROM NeedCategories " +
+                            "HAVING NOT EXISTS (SELECT 1 FROM NeedCategories WHERE name = ?)",
+                    need.getName(), need.getDescription(), need.getName());
             try (PreparedStatement ps = conn.prepareStatement(
                     "INSERT INTO BeneficiaryNeeds (user_id, category) VALUES (?, ?)")) {
                 ps.setInt(1, beneficiary.getUserId());
@@ -924,14 +930,21 @@ public class DatabaseManager {
     }
 
     public void updateNeedCategory(NeedCategory category) throws SQLException {
-        withConnection(conn -> update(conn,
-                "UPDATE NeedCategories SET name = ?, description = ? WHERE need_category_id = ?",
-                category.getName(), category.getDescription(), category.getNeedCategoryId()));
+        inTransaction(conn -> {
+            // Beneficiaries' needs are linked by name, so they are renamed with the category
+            update(conn, "UPDATE BeneficiaryNeeds SET category = ? WHERE category = " +
+                            "(SELECT name FROM NeedCategories WHERE need_category_id = ?)",
+                    category.getName(), category.getNeedCategoryId());
+            return update(conn, "UPDATE NeedCategories SET name = ?, description = ? WHERE need_category_id = ?",
+                    category.getName(), category.getDescription(), category.getNeedCategoryId());
+        });
     }
 
+    // Returns false if a beneficiary still has this need
     public boolean deleteNeedCategory(int categoryId) throws SQLException {
         return withConnection(conn -> update(conn,
-                "DELETE FROM NeedCategories WHERE need_category_id = ?", categoryId)) > 0;
+                "DELETE FROM NeedCategories WHERE need_category_id = ? AND NOT EXISTS " +
+                        "(SELECT 1 FROM BeneficiaryNeeds WHERE category = NeedCategories.name)", categoryId)) > 0;
     }
 
     public NeedCategory getNeedCategoryById(int categoryId) throws SQLException {
@@ -1550,7 +1563,14 @@ public class DatabaseManager {
     // Loads every saved row in one pass, so rows that point at the same user, event, donation
     // or resource share one Java object
     public SavedData loadAll() throws SQLException {
-        return withConnection(conn -> {
+        return inTransaction(conn -> {
+            // Needs saved before they were linked to NeedCategories are added to it
+            update(conn, "INSERT INTO NeedCategories (need_category_id, name, description) " +
+                    "SELECT (SELECT COALESCE(MAX(need_category_id), 0) FROM NeedCategories) " +
+                    "+ ROW_NUMBER() OVER (ORDER BY category), category, '' " +
+                    "FROM (SELECT DISTINCT category FROM BeneficiaryNeeds) n " +
+                    "WHERE NOT EXISTS (SELECT 1 FROM NeedCategories WHERE name = n.category)");
+
             Loader loader = new Loader(conn);
             SavedData data = new SavedData();
 
@@ -1591,7 +1611,8 @@ public class DatabaseManager {
         return withConnection(conn -> {
             try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM AppConfiguration WHERE config_id = 1")) {
                 ResultSet rs = ps.executeQuery();
-                if (!rs.next()) return false;
+                // An empty row does not count: the defaults are saved over it instead
+                if (!rs.next() || rs.getString("organization_name") == null) return false;
                 ConfigurationManager config = ConfigurationManager.getInstance();
                 config.setOrganizationName(rs.getString("organization_name"));
                 config.setOrganizationEmail(rs.getString("organization_email"));

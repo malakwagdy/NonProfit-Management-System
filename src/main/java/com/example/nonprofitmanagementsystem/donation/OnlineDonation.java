@@ -30,6 +30,10 @@ public class OnlineDonation extends Donation {
         return paymentPlatform;
     }
 
+    public void setPaymentPlatform(String paymentPlatform) {
+        this.paymentPlatform = paymentPlatform;
+    }
+
     public String getTransactionId() {
         return transactionId;
     }

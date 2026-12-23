@@ -49,6 +49,7 @@ public class OnlineDonationStrategy implements DonationStrategy {
 
         processedPayments.add(reference);
         online.updateStatus(DonationStatus.VALIDATED);
+        online.setPaymentPlatform(gateway.getGatewayName()); // "stripe" is stored as "Stripe"
         online.setPaymentReference(reference);
         online.updateStatus(DonationStatus.PROCESSED);
         return true;

@@ -231,6 +231,14 @@ public class VolunteerManager {
         }
         return userAssignments;
     }
+    public VolunteerAssignment getAssignmentById(int assignmentId) {
+        for (VolunteerAssignment assignment : assignments) {
+            if (assignment.getAssignmentId() == assignmentId) {
+                return assignment;
+            }
+        }
+        return null;
+    }
     public ArrayList<VolunteerAssignment> getAssignmentsForEvent(Event event) {
         ArrayList<VolunteerAssignment> eventAssignments = new ArrayList<>();
         for (VolunteerAssignment assignment : assignments) {

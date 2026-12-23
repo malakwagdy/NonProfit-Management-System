@@ -235,7 +235,7 @@ public class NonProfitSystemFacade {
     }
 
     public boolean recordVolunteerHours(int assignmentId, double hours, Administrator admin) {
-        VolunteerAssignment assignment = findAssignment(assignmentId);
+        VolunteerAssignment assignment = volunteerManager.getAssignmentById(assignmentId);
         if (assignment == null) {
             return false;
         }
@@ -244,7 +244,7 @@ public class NonProfitSystemFacade {
     }
 
     public boolean cancelVolunteerAssignment(int assignmentId, Administrator admin) {
-        VolunteerAssignment assignment = findAssignment(assignmentId);
+        VolunteerAssignment assignment = volunteerManager.getAssignmentById(assignmentId);
         if (assignment == null) {
             return false;
         }
@@ -326,20 +326,9 @@ public class NonProfitSystemFacade {
         return event;
     }
 
-    private VolunteerAssignment findAssignment(int assignmentId) {
-        for (Event event : eventManager.getAllEvents()) {
-            for (VolunteerAssignment assignment : volunteerManager.getAssignmentsForEvent(event)) {
-                if (assignment.getAssignmentId() == assignmentId) {
-                    return assignment;
-                }
-            }
-        }
-        return null;
-    }
-
     private boolean isAssignedTo(Volunteer volunteer, Event event) {
         for (VolunteerAssignment assignment : volunteerManager.getAssignmentsForEvent(event)) {
-            if (assignment.getVolunteer() == volunteer && assignment.getStatus() != AssignmentStatus.CANCELLED) {
+            if (assignment.getVolunteer().getUserId() == volunteer.getUserId() && assignment.getStatus() != AssignmentStatus.CANCELLED) {
                 return true;
             }
         }

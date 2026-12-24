@@ -12,6 +12,7 @@ import java.util.List;
 public interface BeneficiaryService {
     void registerBeneficiary(Beneficiary beneficiary);
     boolean deactivateBeneficiary(int userId);
+    boolean activateBeneficiary(int userId);
     Beneficiary findBeneficiaryById(int userId);
     List<Beneficiary> getAllBeneficiaries();
     List<Beneficiary> findBeneficiariesByNeed(int needId);

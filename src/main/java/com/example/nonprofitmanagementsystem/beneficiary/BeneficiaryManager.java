@@ -124,6 +124,15 @@ public class BeneficiaryManager implements BeneficiaryService {
     }
 
     @Override
+    public boolean activateBeneficiary(int userId) {
+        Beneficiary beneficiary = findBeneficiaryById(userId);
+        if (beneficiary == null) return false;
+        beneficiary.activateAccount();
+        userManager.save(beneficiary);
+        return true;
+    }
+
+    @Override
     public Beneficiary findBeneficiaryById(int userId) {
         for (Beneficiary beneficiary : beneficiaries)
             if (beneficiary.getUserId() == userId) return beneficiary;

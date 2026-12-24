@@ -86,6 +86,17 @@ class BeneficiaryDetailsAndListsTest {
     }
 
     @Test
+    void onlyManageAdminCanReactivate() {
+        proxyFor(fullAdmin).deactivateBeneficiary(10);
+        assertThrows(SecurityException.class, () -> proxyFor(viewAdmin).activateBeneficiary(10));
+        assertThrows(SecurityException.class, () -> proxyFor(omar).activateBeneficiary(10));
+        assertFalse(sara.isActive());
+        assertTrue(proxyFor(fullAdmin).activateBeneficiary(10));
+        assertTrue(sara.isActive());
+        assertFalse(proxyFor(fullAdmin).activateBeneficiary(99)); // no such beneficiary
+    }
+
+    @Test
     void viewAdminCanListButNotUpdate() {
         BeneficiaryAccessProxy proxy = proxyFor(viewAdmin);
         assertEquals(1, proxy.getAllResources().size());

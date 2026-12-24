@@ -12,7 +12,7 @@ import com.example.nonprofitmanagementsystem.donation.DonationStatus;
 public class DocumentManager {
     private List<Document> documents = new ArrayList<>();
     private DonationManager donationManager;
-    private int nextDocumentID;
+    private int nextDocumentID = 1;
     private final DatabaseManager db; // null: nothing is saved (tests)
 
     public DocumentManager(DonationManager donationManager) {this(donationManager, null);}
@@ -56,6 +56,10 @@ public class DocumentManager {
     }
 
     public VolunteerCertificate generateVolunteerCertificate(Volunteer volunteer) {
+        // A certificate needs hours to show (VolunteerCertificate.validateData), so do not create an empty one
+        if (volunteer == null || volunteer.getTotalHoursVolunteered() <= 0) {
+            throw new IllegalStateException("No volunteer hours have been recorded yet, so there is nothing to certify.");
+        }
         VolunteerCertificate certificate = new VolunteerCertificate(
                 nextDocumentID++,
                 volunteer,
@@ -67,7 +71,17 @@ public class DocumentManager {
         return certificate;
     }
 
+    // Generating again for the same donor and year replaces the old document,
+    // so the donor always has one up-to-date tax document per year
     public TaxDocument generateTaxDocument(Donor donor, int taxYear) {
+        for (Document existing : new ArrayList<>(documents)) {
+            if (existing instanceof TaxDocument
+                    && ((TaxDocument) existing).getDonor().getUserId() == donor.getUserId()
+                    && ((TaxDocument) existing).getTaxYear() == taxYear) {
+                deleteDocument(existing.getDocumentId());
+            }
+        }
+
         double total = 0;
 
         for (Donation donation : donationManager.getDonationsByDonorAndYear(
@@ -106,6 +120,33 @@ public class DocumentManager {
     }
 
     public List<Document> getAllDocuments() {return documents;}
+
+    // My Documents: the donor's receipts and tax documents
+    public List<Document> getDocumentsForDonor(int donorId) {
+        List<Document> result = new ArrayList<>();
+        for (Document document : documents) {
+            if (document instanceof DonationReceipt
+                    && ((DonationReceipt) document).getDonation().getDonor().getUserId() == donorId) {
+                result.add(document);
+            } else if (document instanceof TaxDocument
+                    && ((TaxDocument) document).getDonor().getUserId() == donorId) {
+                result.add(document);
+            }
+        }
+        return result;
+    }
+
+    // My Certificates
+    public List<VolunteerCertificate> getCertificatesForVolunteer(int volunteerId) {
+        List<VolunteerCertificate> result = new ArrayList<>();
+        for (Document document : documents) {
+            if (document instanceof VolunteerCertificate
+                    && ((VolunteerCertificate) document).getVolunteer().getUserId() == volunteerId) {
+                result.add((VolunteerCertificate) document);
+            }
+        }
+        return result;
+    }
 
     public boolean deleteDocument(int documentId) {
         for (int i = 0; i < documents.size(); i++) {

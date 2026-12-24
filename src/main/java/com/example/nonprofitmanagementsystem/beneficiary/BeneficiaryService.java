@@ -16,9 +16,15 @@ public interface BeneficiaryService {
     List<Beneficiary> getAllBeneficiaries();
     List<Beneficiary> findBeneficiariesByNeed(int needId);
     void updateEligibility(int beneficiaryId, EligibilityStatus status, Administrator admin);
+    // My Profile: family size and needs (a beneficiary may change their own)
+    void updateBeneficiaryDetails(int beneficiaryId, int familySize, List<NeedCategory> needs);
 
     void addResource(Resource resource);
     List<Resource> getAvailableResources();
+    List<Resource> getAllResources(); // includes inactive and out-of-stock resources
+
+    List<ResourceDistribution> getAllDistributions();
+    List<ImpactAssessment> getAllAssessments();
 
     ResourceDistribution requestDistribution(Beneficiary beneficiary, Resource resource, int quantity);
     boolean approveDistribution(int distributionId, Administrator admin, String reason);

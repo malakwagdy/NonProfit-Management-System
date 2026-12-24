@@ -13,10 +13,10 @@
 <VBox spacing="10" xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.example.nonprofitmanagementsystem.controller.DocumentsController">
     <Label text="My Documents" style="-fx-font-size: 18; -fx-font-weight: bold;"/>
-    <Label text="Receipts for your donations and yearly tax documents."/>
+    <Label text="A receipt is created automatically for every donation you make. You can also create a tax document listing your donations for a year."
+           wrapText="true"/>
 
     <HBox spacing="10" alignment="CENTER_LEFT">
-        <Button text="Receipt for a donation…" onAction="#onGenerateReceipt"/>
         <Label text="Tax year"/>
         <ComboBox fx:id="taxYearBox" prefWidth="100"/>
         <Button text="Generate tax document" onAction="#onGenerateTaxDocument"/>

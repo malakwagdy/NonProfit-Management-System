@@ -12,7 +12,7 @@
 <VBox spacing="10" xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.example.nonprofitmanagementsystem.controller.AdminUsersController">
     <Label text="Users" style="-fx-font-size: 18; -fx-font-weight: bold;"/>
-    <Label text="Deactivated users cannot log in. Access level applies to administrators only: 0 can view, 1 can also make changes."
+    <Label text="Deactivated users cannot log in. Access level applies to administrators and only covers beneficiary data (Beneficiaries, Requests, Assessments, Access Log): 0 can view it, 1 or higher can also change it."
            wrapText="true"/>
 
     <HBox spacing="10" alignment="CENTER_LEFT">

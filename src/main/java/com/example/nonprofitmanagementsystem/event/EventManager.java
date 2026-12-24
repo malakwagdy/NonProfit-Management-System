@@ -61,6 +61,28 @@ public class EventManager {
         save(() -> db.saveEvent(event, admin));
         events.add(event);
     }
+
+    // Creates a new event with the next free id. All saved events are loaded at startup,
+    // so the highest id in the list is also the highest in the database.
+    public Event createEvent(String name, String description, EventType type, LocalDateTime date,
+                             String location, int capacity, List<String> requiredSkills, Administrator admin) {
+        Event event = new Event(nextEventId(), name, description, type, date, location, capacity);
+        if (requiredSkills != null) {
+            for (String skill : requiredSkills) {
+                String trimmed = skill.trim();
+                if (!trimmed.isEmpty()) event.addRequiredSkill(trimmed);
+            }
+        }
+        createEvent(event, admin);
+        return event;
+    }
+
+    private int nextEventId() {
+        int max = 0;
+        for (Event event : events) max = Math.max(max, event.getEventId());
+        return max + 1;
+    }
+
     public boolean updateEvent(int eventId, String name, String description, LocalDateTime date,
                                String location, Administrator admin) {
         validateAdmin(admin);

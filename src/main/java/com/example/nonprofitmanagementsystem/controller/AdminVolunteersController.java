@@ -34,7 +34,17 @@ public class AdminVolunteersController {
     }
 
     @FXML
-    private void onUpdateAssignment() {
-        Navigator.showDialog("assignment-update-dialog.fxml", "Update assignment");
+    private void onRecordHours() {
+        Navigator.showDialog("record-hours-dialog.fxml", "Record hours");
+    }
+
+    @FXML
+    private void onCancelAssignment() {
+        // TODO
+    }
+
+    @FXML
+    private void onUndo() {
+        // TODO
     }
 }

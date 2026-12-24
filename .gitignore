@@ -53,3 +53,4 @@ pom.xml
 .env
 notifications.log
 hello-view.fxml
+/docs/*

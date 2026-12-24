@@ -74,6 +74,22 @@ public class VolunteerManager {
         }
         userManager.save(volunteer);
     }
+
+    // Same as above, and also replaces the preferred activities (My Profile)
+    public void updateVolunteerDetails(Volunteer volunteer, String availability, List<String> skills,
+                                       List<String> preferredActivities) {
+        for (String activity : new ArrayList<>(volunteer.getPreferredActivities())) {
+            volunteer.removePreferredActivity(activity);
+        }
+        for (String activity : preferredActivities) {
+            String trimmed = activity.trim();
+            if (!trimmed.isEmpty() && !volunteer.getPreferredActivities().contains(trimmed)) {
+                volunteer.addPreferredActivity(trimmed);
+            }
+        }
+        updateVolunteerDetails(volunteer, availability, skills); // saves everything
+    }
+
     public ArrayList<Volunteer> getVolunteers() {
         return Volunteers;
     }
@@ -120,6 +136,50 @@ public class VolunteerManager {
         }
         return suitableVolunteers;
     }
+
+    // Best = has the skills, is available, is not assigned to the event yet, and has the fewest
+    // active assignments. Returns null if nobody fits.
+    public Volunteer findBestVolunteer(Event event) {
+        Volunteer best = null;
+        int bestCount = 0;
+        for (Volunteer volunteer : findSuitableVolunteers(event)) {
+            if (volunteer.getAvailability().isEmpty() || isAssignedTo(volunteer, event)) {
+                continue;
+            }
+            int count = countActiveAssignments(volunteer);
+            if (best == null || count < bestCount) {
+                best = volunteer;
+                bestCount = count;
+            }
+        }
+        return best;
+    }
+
+    private boolean isAssignedTo(Volunteer volunteer, Event event) {
+        for (VolunteerAssignment assignment : getAssignmentsForEvent(event)) {
+            if (assignment.getVolunteer().getUserId() == volunteer.getUserId()
+                    && assignment.getStatus() != AssignmentStatus.CANCELLED) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int countActiveAssignments(Volunteer volunteer) {
+        int count = 0;
+        for (VolunteerAssignment assignment : getAssignmentsForVolunteer(volunteer)) {
+            if (assignment.getStatus() == AssignmentStatus.ASSIGNED
+                    || assignment.getStatus() == AssignmentStatus.IN_PROGRESS) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public List<VolunteerAssignment> getAllAssignments() {
+        return new ArrayList<>(assignments);
+    }
+
     public VolunteerAssignment assignVolunteer(Volunteer volunteer, Event event, String task, Administrator administrator) {
         // Validate administrator privileges
         if (administrator == null) {

@@ -104,6 +104,13 @@ public class UserManager {
         }
     }
 
+    // My Profile: what kind of causes the donor prefers to give to
+    public void updateDonationPreference(Donor donor, String preference) {
+        if (donor == null) throw new IllegalArgumentException("Donor is required");
+        donor.updateDonationPreference(preference == null ? "" : preference.trim());
+        save(donor);
+    }
+
     // Other managers call this after changing a user (donation total, hours, eligibility...)
     public void save(User user) {
         try {
@@ -113,24 +120,45 @@ public class UserManager {
         }
     }
 
+    // Careful: findById returns a new copy from the database. If the app already holds this user
+    // in memory, use the overloads below with that object, or a later save of the in-memory copy
+    // would undo the change. The facade does this.
     public void deactivateUser(int userId, Administrator admin) {
+        deactivateUser(findById(userId), admin);
+    }
+
+    public void activateUser(int userId, Administrator admin) {
+        activateUser(findById(userId), admin);
+    }
+
+    public void deactivateUser(User user, Administrator admin) {
         if (admin == null || !admin.isActive())
             throw new SecurityException("Only an active administrator can deactivate users");
-        User user = findById(userId);
         if (user != null) {
+            if (user.getUserId() == admin.getUserId())
+                throw new IllegalArgumentException("You cannot deactivate your own account");
             user.deactivateAccount();
             save(user);
         }
     }
 
-    public void activateUser(int userId, Administrator admin) {
+    public void activateUser(User user, Administrator admin) {
         if (admin == null || !admin.isActive())
             throw new SecurityException("Only an active administrator can activate users");
-        User user = findById(userId);
         if (user != null) {
             user.activateAccount();
             save(user);
         }
+    }
+
+    // Access level only matters for beneficiary data (see BeneficiaryAccessProxy): 0 view, 1+ change
+    public void setAccessLevel(Administrator target, int level, Administrator admin) {
+        if (admin == null || !admin.isActive())
+            throw new SecurityException("Only an active administrator can change access levels");
+        if (target == null) throw new IllegalArgumentException("Administrator is required");
+        if (level < 0) throw new IllegalArgumentException("Access level cannot be negative");
+        target.setAccessLevel(level);
+        save(target);
     }
 
     // The user is created with id 0; saveUser sets the real id from the database.

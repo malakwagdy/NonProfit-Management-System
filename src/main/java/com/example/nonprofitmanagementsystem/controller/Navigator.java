@@ -10,6 +10,7 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.function.Consumer;
 
 // Loads FXML views and switches what the window shows
 public class Navigator {
@@ -26,15 +27,35 @@ public class Navigator {
         stage.setTitle(ConfigurationManager.getInstance().getOrganizationName() + " - " + title);
     }
 
-    // Opens a form in a small window on top of the main one; the main window is blocked until it closes
-    public static void showDialog(String fxml, String title) {
+    // Opens a form in a small window on top of the main one and waits until it closes.
+    // setup runs before the window opens, to pass in what the form is about, e.g.
+    //     DecisionDialogController d = Navigator.showDialog("decision-dialog.fxml", "Approve request",
+    //             (DecisionDialogController c) -> c.setRequest(selected, true));
+    //     if (d.isSaved()) refresh();
+    public static <T extends DialogController> T showDialog(String fxml, String title, Consumer<T> setup) {
+        FXMLLoader loader = new FXMLLoader(Navigator.class.getResource(VIEW_PATH + fxml));
+        Parent root;
+        try {
+            root = loader.load();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not load view: " + fxml, e);
+        }
+        T controller = loader.getController();
+        if (setup != null) setup.accept(controller);
+
         Stage dialog = new Stage();
         dialog.initOwner(stage);
         dialog.initModality(Modality.WINDOW_MODAL);
         dialog.setResizable(false);
         dialog.setTitle(title);
-        dialog.setScene(new Scene(loadView(fxml)));
+        dialog.setScene(new Scene(root));
         dialog.showAndWait();
+        return controller;
+    }
+
+    // For forms that need nothing passed in, e.g. "New event"
+    public static <T extends DialogController> T showDialog(String fxml, String title) {
+        return showDialog(fxml, title, null);
     }
 
     // Closes the dialog that contains the given node

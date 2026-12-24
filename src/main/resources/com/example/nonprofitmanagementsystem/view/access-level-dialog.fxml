@@ -15,7 +15,8 @@
     </padding>
 
     <Label text="Set access level" style="-fx-font-size: 16; -fx-font-weight: bold;"/>
-    <Label text="0 can view data only. 1 can also make changes." wrapText="true" maxWidth="380"/>
+    <Label text="Only affects beneficiary data (beneficiaries, assistance requests, impact assessments and the access log). 0 can view it; 1 or higher can also change it. Everything else is open to every administrator."
+           wrapText="true" maxWidth="380"/>
     <GridPane hgap="10" vgap="8">
         <Label text="Administrator" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
         <Label fx:id="adminNameLabel" GridPane.rowIndex="0" GridPane.columnIndex="1"/>

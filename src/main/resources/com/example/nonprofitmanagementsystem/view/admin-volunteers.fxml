@@ -48,7 +48,10 @@
 
     <HBox spacing="10">
         <Button text="Assign volunteer…" onAction="#onAssignVolunteer"/>
-        <Button text="Update assignment…" onAction="#onUpdateAssignment"/>
+        <Button text="Record hours…" onAction="#onRecordHours"/>
+        <Button text="Cancel assignment" onAction="#onCancelAssignment"/>
+        <Button text="Undo last action" onAction="#onUndo"/>
     </HBox>
+    <Label text="Undo takes back your own most recent assign, record hours or cancel." wrapText="true"/>
     <Label fx:id="messageLabel" wrapText="true"/>
 </VBox>

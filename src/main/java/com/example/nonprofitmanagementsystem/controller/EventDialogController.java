@@ -7,11 +7,9 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
 
 // UI only for now: the dialog is laid out in event-dialog.fxml, the logic is still to be written
-public class EventDialogController {
-    @FXML private VBox root;
+public class EventDialogController extends DialogController {
     @FXML private TextField nameField;
     @FXML private ComboBox<EventType> typeBox;
     @FXML private DatePicker datePicker;
@@ -30,10 +28,5 @@ public class EventDialogController {
     @FXML
     private void onSave() {
         // TODO
-    }
-
-    @FXML
-    private void onCancel() {
-        Navigator.closeDialog(root);
     }
 }

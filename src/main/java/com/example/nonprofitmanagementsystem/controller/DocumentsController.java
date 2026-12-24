@@ -25,11 +25,6 @@ public class DocumentsController {
     }
 
     @FXML
-    private void onGenerateReceipt() {
-        Navigator.showDialog("receipt-dialog.fxml", "Receipt for a donation");
-    }
-
-    @FXML
     private void onGenerateTaxDocument() {
         // TODO
     }

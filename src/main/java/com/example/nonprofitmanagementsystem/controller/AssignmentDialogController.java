@@ -6,11 +6,9 @@ import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
 
 // UI only for now: the dialog is laid out in assignment-dialog.fxml, the logic is still to be written
-public class AssignmentDialogController {
-    @FXML private VBox root;
+public class AssignmentDialogController extends DialogController {
     @FXML private ComboBox<Volunteer> volunteerBox;
     @FXML private ComboBox<Event> eventBox;
     @FXML private TextField taskField;
@@ -24,10 +22,5 @@ public class AssignmentDialogController {
     @FXML
     private void onSave() {
         // TODO
-    }
-
-    @FXML
-    private void onCancel() {
-        Navigator.closeDialog(root);
     }
 }

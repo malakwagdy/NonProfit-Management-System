@@ -149,6 +149,30 @@ public class BeneficiaryAccessProxy implements BeneficiaryService {
         return realService.getAssessmentsForProgram(programId);
     }
 
+    @Override
+    public void updateBeneficiaryDetails(int beneficiaryId, int familySize, List<NeedCategory> needs) {
+        authorize("UPDATE_BENEFICIARY_DETAILS", beneficiaryId);
+        realService.updateBeneficiaryDetails(beneficiaryId, familySize, needs);
+    }
+
+    @Override
+    public List<Resource> getAllResources() {
+        authorize("VIEW_ALL_RESOURCES", NO_TARGET);
+        return realService.getAllResources();
+    }
+
+    @Override
+    public List<ResourceDistribution> getAllDistributions() {
+        authorize("VIEW_ALL_DISTRIBUTIONS", NO_TARGET);
+        return realService.getAllDistributions();
+    }
+
+    @Override
+    public List<ImpactAssessment> getAllAssessments() {
+        authorize("VIEW_ALL_ASSESSMENTS", NO_TARGET);
+        return realService.getAllAssessments();
+    }
+
     // ==================== Access control ====================
 
     // Only administrators can read the log. Returns a copy, so the log itself cannot be changed.
@@ -194,6 +218,7 @@ public class BeneficiaryAccessProxy implements BeneficiaryService {
             case "REQUEST_DISTRIBUTION":
             case "VIEW_DISTRIBUTION_HISTORY":
             case "VIEW_BENEFICIARY_ASSESSMENTS":
+            case "UPDATE_BENEFICIARY_DETAILS":
                 return targetUserId == currentUser.getUserId();
             default:
                 return false;

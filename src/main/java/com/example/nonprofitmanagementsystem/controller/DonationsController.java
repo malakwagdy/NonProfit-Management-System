@@ -1,6 +1,7 @@
 package com.example.nonprofitmanagementsystem.controller;
 
 import com.example.nonprofitmanagementsystem.config.ConfigurationManager;
+import com.example.nonprofitmanagementsystem.documents.DonationReceipt;
 import com.example.nonprofitmanagementsystem.donation.DonatedItem;
 import com.example.nonprofitmanagementsystem.donation.Donation;
 import com.example.nonprofitmanagementsystem.donation.DonationManager;
@@ -26,48 +27,76 @@ import java.util.List;
 public class DonationsController {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm");
 
-    @FXML private Label totalLabel;
-    @FXML private TableView<Donation> donationsTable;
-    @FXML private TableColumn<Donation, String> idColumn;
-    @FXML private TableColumn<Donation, String> typeColumn;
-    @FXML private TableColumn<Donation, String> amountColumn;
-    @FXML private TableColumn<Donation, String> statusColumn;
-    @FXML private TableColumn<Donation, String> dateColumn;
-    @FXML private TableColumn<Donation, String> descriptionColumn;
+    @FXML
+    private Label totalLabel;
+    @FXML
+    private TableView<Donation> donationsTable;
+    @FXML
+    private TableColumn<Donation, String> idColumn;
+    @FXML
+    private TableColumn<Donation, String> typeColumn;
+    @FXML
+    private TableColumn<Donation, String> amountColumn;
+    @FXML
+    private TableColumn<Donation, String> statusColumn;
+    @FXML
+    private TableColumn<Donation, String> dateColumn;
+    @FXML
+    private TableColumn<Donation, String> descriptionColumn;
 
-    @FXML private ComboBox<DonationType> typeBox;
-    @FXML private TextField descriptionField;
-    @FXML private Label amountLabel;
-    @FXML private TextField amountField;
+    @FXML
+    private ComboBox<DonationType> typeBox;
+    @FXML
+    private TextField descriptionField;
+    @FXML
+    private Label amountLabel;
+    @FXML
+    private TextField amountField;
 
-    @FXML private GridPane onlineBox;
-    @FXML private TextField platformField;
-    @FXML private TextField transactionField;
+    @FXML
+    private GridPane onlineBox;
+    @FXML
+    private TextField platformField;
+    @FXML
+    private TextField transactionField;
 
-    @FXML private GridPane checkBox;
-    @FXML private TextField checkNumberField;
-    @FXML private TextField bankField;
+    @FXML
+    private GridPane checkBox;
+    @FXML
+    private TextField checkNumberField;
+    @FXML
+    private TextField bankField;
 
-    @FXML private GridPane inKindBox;
-    @FXML private TextField itemNameField;
-    @FXML private ComboBox<ItemCategory> categoryBox;
-    @FXML private ComboBox<ItemCondition> conditionBox;
-    @FXML private TextField quantityField;
-    @FXML private TextField itemValueField;
+    @FXML
+    private GridPane inKindBox;
+    @FXML
+    private TextField itemNameField;
+    @FXML
+    private ComboBox<ItemCategory> categoryBox;
+    @FXML
+    private ComboBox<ItemCondition> conditionBox;
+    @FXML
+    private TextField quantityField;
+    @FXML
+    private TextField itemValueField;
 
-    @FXML private Label messageLabel;
+    @FXML
+    private Label messageLabel;
 
     private final DonationManager donationManager = NonProfitSystemFacade.getInstance().getDonationManager();
     private final Donor donor = (Donor) NonProfitSystemFacade.getInstance().getCurrentUser();
     private final String currency = ConfigurationManager.getInstance().getDefaultCurrency();
+    private final NonProfitSystemFacade facade = NonProfitSystemFacade.getInstance();
 
     @FXML
     private void initialize() {
         idColumn.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getDonationId())));
         typeColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDonationType().toString()));
-        amountColumn.setCellValueFactory(c -> new SimpleStringProperty(String.format("%.2f", c.getValue().getAmount())));
+        amountColumn
+                .setCellValueFactory(c -> new SimpleStringProperty(String.format("%.2f", c.getValue().getAmount())));
         statusColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatus().toString()));
-        dateColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDonationDate().format(DATE_FORMAT)));
+        dateColumn
+                .setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDonationDate().format(DATE_FORMAT)));
         descriptionColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDescription()));
 
         typeBox.getItems().addAll(DonationType.values());
@@ -114,20 +143,17 @@ public class DonationsController {
                 request.setCheckDetails(checkNumberField.getText().trim(), bankField.getText().trim());
             } else {
                 List<DonatedItem> items = new ArrayList<>();
-                items.add(new DonatedItem(itemNameField.getText().trim(), categoryBox.getValue(), conditionBox.getValue(),
+                items.add(new DonatedItem(itemNameField.getText().trim(), categoryBox.getValue(),
+                        conditionBox.getValue(),
                         (int) parseNumber(quantityField, "Quantity"), parseNumber(itemValueField, "Estimated value")));
                 request.setInKindDetails(items);
             }
 
-            // Factory Method creates the right donation type; the Strategy for that type processes it
-            Donation donation = donationManager.createDonation(request);
-            if (donationManager.processDonation(donation)) {
-                showSuccess("Thank you! Your donation of " + String.format("%.2f", donation.getAmount())
-                        + " " + currency + " was processed.");
-            } else {
-                showError("The donation could not be processed (status: " + donation.getStatus()
-                        + "). Please check the details you entered.");
-            }
+            // Factory Method creates the right donation type; the Strategy for that type
+            // processes it
+            DonationReceipt receipt = facade.submitDonation(request);
+        } catch (IllegalStateException e) {
+            showError(e.getMessage());
         } catch (RuntimeException e) {
             showError(e.getMessage());
         }

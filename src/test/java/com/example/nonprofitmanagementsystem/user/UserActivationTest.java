@@ -1,0 +1,47 @@
+package com.example.nonprofitmanagementsystem.user;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+// Deactivating must change the object it is given (the one the app shares), and save it
+class UserActivationTest {
+    private UserManager users;
+    private int saves;
+    private Administrator admin;
+
+    @BeforeEach
+    void setUp() {
+        users = new UserManager() {
+            @Override public void save(User user) { saves++; }
+        };
+        saves = 0;
+        admin = new Administrator(1, "Mona", "Adel", "mona@test.com", "011", "pw", "Cairo");
+    }
+
+    @Test
+    void deactivateAndReactivateTheGivenObject() {
+        Donor donor = new Donor(5, "Sara", "Ali", "sara@test.com", "010", "pw", "Cairo");
+        users.deactivateUser(donor, admin);
+        assertFalse(donor.isActive());
+        users.activateUser(donor, admin);
+        assertTrue(donor.isActive());
+        assertEquals(2, saves);
+    }
+
+    @Test
+    void adminCannotDeactivateThemselves() {
+        assertThrows(IllegalArgumentException.class, () -> users.deactivateUser(admin, admin));
+        assertTrue(admin.isActive());
+    }
+
+    @Test
+    void setAccessLevelSavesAndRejectsNegative() {
+        Administrator other = new Administrator(2, "Omar", "Said", "omar@test.com", "012", "pw", "Giza");
+        users.setAccessLevel(other, 1, admin);
+        assertEquals(1, other.getAccessLevel());
+        assertThrows(IllegalArgumentException.class, () -> users.setAccessLevel(other, -1, admin));
+        assertEquals(1, saves);
+    }
+}

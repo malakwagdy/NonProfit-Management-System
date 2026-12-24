@@ -8,11 +8,9 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
 
 // UI only for now: the dialog is laid out in assessment-dialog.fxml, the logic is still to be written
-public class AssessmentDialogController {
-    @FXML private VBox root;
+public class AssessmentDialogController extends DialogController {
     @FXML private ComboBox<Beneficiary> beneficiaryBox;
     @FXML private ComboBox<Event> programBox;
     @FXML private ComboBox<ImpactIndicator> indicatorBox;
@@ -29,10 +27,5 @@ public class AssessmentDialogController {
     @FXML
     private void onSave() {
         // TODO
-    }
-
-    @FXML
-    private void onCancel() {
-        Navigator.closeDialog(root);
     }
 }

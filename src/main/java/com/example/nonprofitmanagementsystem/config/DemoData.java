@@ -2,6 +2,8 @@ package com.example.nonprofitmanagementsystem.config;
 
 import com.example.nonprofitmanagementsystem.beneficiary.AssistanceType;
 import com.example.nonprofitmanagementsystem.beneficiary.BeneficiaryManager;
+import com.example.nonprofitmanagementsystem.beneficiary.ImpactIndicator;
+import com.example.nonprofitmanagementsystem.beneficiary.NeedCategory;
 import com.example.nonprofitmanagementsystem.beneficiary.Resource;
 import com.example.nonprofitmanagementsystem.beneficiary.ResourceCategory;
 import com.example.nonprofitmanagementsystem.event.Event;
@@ -26,6 +28,29 @@ public class DemoData {
         if (facade.getBeneficiaryManager().getAllResources().isEmpty()) {
             loadResources(facade.getBeneficiaryManager());
         }
+        // No page creates these, but My Profile (needs) and Impact Assessments (indicators) choose from them
+        if (facade.getBeneficiaryManager().getAllNeedCategories().isEmpty()) {
+            loadNeedCategories(facade.getBeneficiaryManager());
+        }
+        if (facade.getBeneficiaryManager().getAllImpactIndicators().isEmpty()) {
+            loadImpactIndicators(facade.getBeneficiaryManager());
+        }
+    }
+
+    private static void loadNeedCategories(BeneficiaryManager beneficiaryManager) {
+        beneficiaryManager.addNeedCategory(new NeedCategory(1, "Food", "Regular access to enough food"));
+        beneficiaryManager.addNeedCategory(new NeedCategory(2, "Clothing", "Clothes and blankets"));
+        beneficiaryManager.addNeedCategory(new NeedCategory(3, "Shelter", "Safe housing"));
+        beneficiaryManager.addNeedCategory(new NeedCategory(4, "Medical", "Medicine and health care"));
+        beneficiaryManager.addNeedCategory(new NeedCategory(5, "Education", "School supplies and tutoring"));
+        beneficiaryManager.addNeedCategory(new NeedCategory(6, "Financial", "Help with essential costs"));
+    }
+
+    private static void loadImpactIndicators(BeneficiaryManager beneficiaryManager) {
+        beneficiaryManager.addImpactIndicator(new ImpactIndicator(1, "School attendance", "%", true));
+        beneficiaryManager.addImpactIndicator(new ImpactIndicator(2, "Monthly household income", "EGP", true));
+        beneficiaryManager.addImpactIndicator(new ImpactIndicator(3, "Days without enough food per month", "days", false));
+        beneficiaryManager.addImpactIndicator(new ImpactIndicator(4, "Children with school supplies", "children", true));
     }
 
     private static void loadEvents(EventManager eventManager, Administrator admin) {

@@ -7,6 +7,7 @@ import com.example.nonprofitmanagementsystem.user.UserManager;
 import com.example.nonprofitmanagementsystem.communication.CommunicationManager;
 import com.example.nonprofitmanagementsystem.config.DatabaseManager;
 import com.example.nonprofitmanagementsystem.event.Event;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,8 +48,57 @@ public class BeneficiaryManager implements BeneficiaryService {
         }
     }
 
+    @Override
     public List<Resource> getAllResources() {
         return new ArrayList<>(resources);
+    }
+
+    // The id for the next new resource. All saved resources are loaded at startup,
+    // so the highest id in the list is also the highest in the database.
+    public int nextResourceId() {
+        int max = 0;
+        for (Resource resource : resources) max = Math.max(max, resource.getResourceId());
+        return max + 1;
+    }
+
+    // ==================== Lookup lists ====================
+    // Fixed lists that forms choose from. They are not beneficiary records, so they do not go through the proxy.
+
+    public List<NeedCategory> getAllNeedCategories() {
+        return load(() -> db.getAllNeedCategories());
+    }
+
+    public List<ResourceCategory> getAllResourceCategories() {
+        return load(() -> db.getAllResourceCategories());
+    }
+
+    public List<ImpactIndicator> getAllImpactIndicators() {
+        return load(() -> db.getAllImpactIndicators());
+    }
+
+    // Used by DemoData to fill the lists the first time the app runs
+    public void addNeedCategory(NeedCategory category) {
+        if (category == null) throw new IllegalArgumentException("Need category is required");
+        save(() -> db.saveNeedCategory(category));
+    }
+
+    public void addImpactIndicator(ImpactIndicator indicator) {
+        if (indicator == null) throw new IllegalArgumentException("Impact indicator is required");
+        save(() -> db.saveImpactIndicator(indicator));
+    }
+
+    private interface Read<T> {
+        List<T> run() throws SQLException;
+    }
+
+    // Without a database (tests) the lists are empty
+    private <T> List<T> load(Read<T> read) {
+        if (db == null) return new ArrayList<>();
+        try {
+            return read.run();
+        } catch (SQLException e) {
+            throw new RuntimeException("Database error", e);
+        }
     }
 
     private void save(DatabaseManager.Write write) {
@@ -224,6 +274,32 @@ public class BeneficiaryManager implements BeneficiaryService {
         for (ImpactAssessment assessment : assessments)
             if (assessment.getProgram().getEventId() == programId) result.add(assessment);
         return result;
+    }
+
+    @Override
+    public List<ResourceDistribution> getAllDistributions() {
+        return new ArrayList<>(distributions);
+    }
+
+    @Override
+    public List<ImpactAssessment> getAllAssessments() {
+        return new ArrayList<>(assessments);
+    }
+
+    // Replaces the family size and the whole list of needs, then saves the beneficiary
+    @Override
+    public void updateBeneficiaryDetails(int beneficiaryId, int familySize, List<NeedCategory> needs) {
+        Beneficiary beneficiary = findBeneficiaryById(beneficiaryId);
+        if (beneficiary == null) throw new IllegalArgumentException("Beneficiary not registered");
+        if (needs == null) throw new IllegalArgumentException("Needs are required (use an empty list for none)");
+        beneficiary.updateFamilySize(familySize); // checks the size is positive before anything changes
+        for (NeedCategory existing : beneficiary.getNeeds()) {
+            beneficiary.removeNeed(existing.getNeedCategoryId());
+        }
+        for (NeedCategory need : needs) {
+            beneficiary.addNeed(need);
+        }
+        userManager.save(beneficiary);
     }
 
     // Compare ids, not objects: every database fetch returns a new object

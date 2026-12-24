@@ -7,11 +7,9 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
 
 // UI only for now: the dialog is laid out in resource-dialog.fxml, the logic is still to be written
-public class ResourceDialogController {
-    @FXML private VBox root;
+public class ResourceDialogController extends DialogController {
     @FXML private TextField nameField;
     @FXML private ComboBox<ResourceCategory> categoryBox;
     @FXML private ComboBox<AssistanceType> typeBox;
@@ -28,10 +26,5 @@ public class ResourceDialogController {
     @FXML
     private void onSave() {
         // TODO
-    }
-
-    @FXML
-    private void onCancel() {
-        Navigator.closeDialog(root);
     }
 }

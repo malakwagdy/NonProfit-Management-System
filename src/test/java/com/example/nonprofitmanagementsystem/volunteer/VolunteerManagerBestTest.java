@@ -70,4 +70,18 @@ class VolunteerManagerBestTest {
         assertNull(manager.findBestVolunteer(event));
         assertThrows(IllegalStateException.class, () -> manager.assignVolunteer(inactive, event, "Packing", admin));
     }
+
+    @Test
+    void skillsMatchWhateverTheUpperOrLowerCase() {
+        Volunteer v = volunteer(10, "Weekends");
+        manager.updateVolunteerDetails(v, "Weekends", List.of("driving ", "DRIVING", "Teaching"), List.of("outreach", "Outreach"));
+        assertEquals(List.of("driving", "Teaching"), v.getSkills());
+        assertEquals(List.of("outreach"), v.getPreferredActivities());
+
+        event.addRequiredSkill("Driving");
+        event.addRequiredSkill(" driving");
+        assertEquals(List.of("Driving"), event.getRequiredSkills());
+        assertSame(v, manager.findBestVolunteer(event));
+        assertNotNull(manager.assignVolunteer(v, event, "Transport", admin));
+    }
 }

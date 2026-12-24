@@ -24,17 +24,22 @@ public class Volunteer extends User {
         this.availability = availability;
     }
 
+    // Skills and activities are typed by hand, so "Driving", "driving " and "DRIVING" count as the same one.
+    // They are kept as first typed; adding one that is already there does nothing.
     public void addSkill(String skill) {
-        this.skills.add(skill);
+        if (!hasSkill(skill)) this.skills.add(skill.trim());
     }
     public void removeSkill(String skill) {
-        this.skills.remove(skill);
+        this.skills.removeIf(existing -> sameText(existing, skill));
     }
     public void addPreferredActivity(String activity) {
-        this.preferredActivities.add(activity);
+        if (!hasPreferredActivity(activity)) this.preferredActivities.add(activity.trim());
     }
     public void removePreferredActivity(String activity) {
-        this.preferredActivities.remove(activity);
+        this.preferredActivities.removeIf(existing -> sameText(existing, activity));
+    }
+    public boolean hasPreferredActivity(String activity) {
+        return preferredActivities.stream().anyMatch(existing -> sameText(existing, activity));
     }
     public double getTotalHoursVolunteered() {
         return totalHoursVolunteered;
@@ -52,7 +57,11 @@ public class Volunteer extends User {
         return preferredActivities;
     }
     public boolean hasSkill(String skill) {
-        return skills.contains(skill);
+        return skills.stream().anyMatch(existing -> sameText(existing, skill));
+    }
+    // Same text, ignoring upper/lower case and spaces around it
+    public static boolean sameText(String a, String b) {
+        return a != null && b != null && a.trim().equalsIgnoreCase(b.trim());
     }
     @Override
     public UserRole getRole() {

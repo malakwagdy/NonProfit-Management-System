@@ -83,7 +83,7 @@ public class VolunteerManager {
         }
         for (String activity : preferredActivities == null ? List.<String>of() : preferredActivities) {
             String trimmed = activity.trim();
-            if (!trimmed.isEmpty() && !volunteer.getPreferredActivities().contains(trimmed)) {
+            if (!trimmed.isEmpty() && !volunteer.hasPreferredActivity(trimmed)) {
                 volunteer.addPreferredActivity(trimmed);
             }
         }

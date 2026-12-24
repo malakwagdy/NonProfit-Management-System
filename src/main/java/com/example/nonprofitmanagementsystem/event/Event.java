@@ -1,5 +1,6 @@
 package com.example.nonprofitmanagementsystem.event;
 
+import com.example.nonprofitmanagementsystem.user.Volunteer;
 
 import com.example.nonprofitmanagementsystem.user.User;
 
@@ -99,8 +100,12 @@ public class Event implements EventSubject{
         return getRegisteredCount() >= capacity;
     }
 
+    // Ignores a skill that is already required, whatever its upper/lower case
     public void addRequiredSkill(String skill){
-        requiredSkills.add(skill);
+        for (String existing : requiredSkills) {
+            if (Volunteer.sameText(existing, skill)) return;
+        }
+        requiredSkills.add(skill.trim());
     }
 
     public ArrayList<String> getRequiredSkills() {

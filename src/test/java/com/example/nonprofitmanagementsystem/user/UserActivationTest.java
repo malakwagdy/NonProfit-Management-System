@@ -52,4 +52,25 @@ class UserActivationTest {
         assertEquals(Administrator.VIEW_LEVEL, admin.getAccessLevel());
         assertEquals(0, saves);
     }
+
+    @Test
+    void viewAdminCannotDeactivateOrReactivateAdministrators() {
+        Administrator other = new Administrator(2, "Omar", "Said", "omar@test.com", "012", "pw", "Giza");
+        assertThrows(SecurityException.class, () -> users.deactivateUser(other, admin));
+        assertTrue(other.isActive());
+        other.deactivateAccount();
+        assertThrows(SecurityException.class, () -> users.activateUser(other, admin));
+        assertFalse(other.isActive());
+        assertEquals(0, saves);
+    }
+
+    @Test
+    void manageAdminCanDeactivateAndReactivateAdministrators() {
+        Administrator other = new Administrator(2, "Omar", "Said", "omar@test.com", "012", "pw", "Giza");
+        admin.setAccessLevel(Administrator.MANAGE_LEVEL);
+        users.deactivateUser(other, admin);
+        assertFalse(other.isActive());
+        users.activateUser(other, admin);
+        assertTrue(other.isActive());
+    }
 }

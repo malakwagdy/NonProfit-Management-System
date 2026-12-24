@@ -137,6 +137,7 @@ public class UserManager {
         if (user != null) {
             if (user.getUserId() == admin.getUserId())
                 throw new IllegalArgumentException("You cannot deactivate your own account");
+            checkMayChangeAdministrator(user, admin, "DEACTIVATE_ADMINISTRATOR");
             user.deactivateAccount();
             save(user);
         }
@@ -146,9 +147,17 @@ public class UserManager {
         if (admin == null || !admin.isActive())
             throw new SecurityException("Only an active administrator can activate users");
         if (user != null) {
+            checkMayChangeAdministrator(user, admin, "ACTIVATE_ADMINISTRATOR");
             user.activateAccount();
             save(user);
         }
+    }
+
+    // Deactivating or reactivating another administrator needs level 1, like changing access levels,
+    // so a view-only administrator cannot lock out (or bring back) other administrators
+    private void checkMayChangeAdministrator(User user, Administrator admin, String action) {
+        if (user instanceof Administrator && !admin.hasPermission(action))
+            throw new SecurityException("Your access level does not allow changing administrator accounts");
     }
 
     // Access level only matters for beneficiary data (see BeneficiaryAccessProxy): 0 view, 1+ change

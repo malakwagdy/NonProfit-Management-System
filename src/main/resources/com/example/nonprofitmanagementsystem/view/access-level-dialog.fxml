@@ -15,7 +15,7 @@
     </padding>
 
     <Label text="Set access level" style="-fx-font-size: 16; -fx-font-weight: bold;"/>
-    <Label text="Affects beneficiary data (beneficiaries, resources, assistance requests, impact assessments and the access log), deactivating or activating beneficiaries, and changing access levels. 0 can only view; 1 or higher can also make changes. Everything else is open to every administrator."
+    <Label text="Affects beneficiary data (beneficiaries, resources, assistance requests, impact assessments and the access log), deactivating or activating beneficiaries and administrators, and changing access levels. 0 can only view; 1 or higher can also make changes. Everything else is open to every administrator."
            wrapText="true" maxWidth="380"/>
     <GridPane hgap="10" vgap="8">
         <Label text="Administrator" GridPane.rowIndex="0" GridPane.columnIndex="0"/>

@@ -200,8 +200,11 @@ public class NonProfitSystemFacade {
 
     // Users
 
+    // The new user joins the in-memory lists right away, so admins see them before they first log in
     public User signUp(SignUpRequest request) {
-        return userManager.signUp(request);
+        User user = userManager.signUp(request);
+        addKnownUser(user);
+        return user;
     }
 
     public User login(String email, String password) {
@@ -376,7 +379,7 @@ public class NonProfitSystemFacade {
 
     // Admin Documents page
     public List<Document> getAllDocuments() {
-        return documentManager.getAllDocuments();
+        return new ArrayList<>(documentManager.getAllDocuments());
     }
 
     public boolean deleteDocument(int documentId) {
@@ -415,7 +418,7 @@ public class NonProfitSystemFacade {
     }
 
     public List<Volunteer> getAllVolunteers() {
-        return volunteerManager.getVolunteers();
+        return new ArrayList<>(volunteerManager.getVolunteers());
     }
 
     public List<VolunteerAssignment> getAllAssignments() {
@@ -423,7 +426,7 @@ public class NonProfitSystemFacade {
     }
 
     public List<Donation> getAllDonations() {
-        return donationManager.getAllDonations();
+        return new ArrayList<>(donationManager.getAllDonations());
     }
 
     // Lists that forms choose from

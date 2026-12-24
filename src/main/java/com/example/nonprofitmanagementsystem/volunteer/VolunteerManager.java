@@ -66,7 +66,7 @@ public class VolunteerManager {
         for (String skill : new ArrayList<>(volunteer.getSkills())) {
             volunteer.removeSkill(skill);
         }
-        for (String skill : skills) {
+        for (String skill : skills == null ? List.<String>of() : skills) {
             String trimmed = skill.trim();
             if (!trimmed.isEmpty() && !volunteer.hasSkill(trimmed)) {
                 volunteer.addSkill(trimmed);
@@ -81,7 +81,7 @@ public class VolunteerManager {
         for (String activity : new ArrayList<>(volunteer.getPreferredActivities())) {
             volunteer.removePreferredActivity(activity);
         }
-        for (String activity : preferredActivities) {
+        for (String activity : preferredActivities == null ? List.<String>of() : preferredActivities) {
             String trimmed = activity.trim();
             if (!trimmed.isEmpty() && !volunteer.getPreferredActivities().contains(trimmed)) {
                 volunteer.addPreferredActivity(trimmed);
@@ -123,6 +123,7 @@ public class VolunteerManager {
         ArrayList<Volunteer> suitableVolunteers = new ArrayList<>();
         ArrayList<String> requiredSkills = event.getRequiredSkills();
         for (Volunteer v : Volunteers) {
+            if (!v.isActive()) continue; // deactivated accounts cannot be assigned
             boolean hasAllSkills = true;
             for (String skill : requiredSkills) {
                 if (!v.hasSkill(skill)) {
@@ -196,6 +197,9 @@ public class VolunteerManager {
                     && existing.getStatus() != AssignmentStatus.CANCELLED) {
                 throw new IllegalStateException("Volunteer is already assigned to this event.");
             }
+        }
+        if (!volunteer.isActive()) {
+            throw new IllegalStateException("This volunteer's account is deactivated.");
         }
         // Check if the volunteer is available and has the required skills
         if (volunteer.getAvailability().isEmpty()) {

@@ -17,10 +17,14 @@ public class MainController {
     @FXML private Label welcomeLabel;
     @FXML private VBox menu;
 
+    // The dashboard that is open, so other pages can ask it to update the heading
+    private static MainController current;
+
     @FXML
     private void initialize() {
+        current = this;
         User user = NonProfitSystemFacade.getInstance().getCurrentUser();
-        welcomeLabel.setText("Welcome, " + user.getFullName() + " (" + user.getRole() + ")");
+        showWelcome(user);
 
         addMenuButton("My Profile", "profile.fxml");
         UserRole role = user.getRole();
@@ -54,6 +58,16 @@ public class MainController {
         showPage(role == UserRole.ADMINISTRATOR ? "admin-users.fxml" : "events.fxml");
     }
 
+    private void showWelcome(User user) {
+        welcomeLabel.setText("Welcome, " + user.getFullName() + " (" + user.getRole() + ")");
+    }
+
+    // Called by My Profile after the name changes
+    public static void refreshWelcome() {
+        User user = NonProfitSystemFacade.getInstance().getCurrentUser();
+        if (current != null && user != null) current.showWelcome(user);
+    }
+
     private void addMenuButton(String text, String fxml) {
         Button button = new Button(text);
         button.setMaxWidth(Double.MAX_VALUE);
@@ -70,6 +84,7 @@ public class MainController {
     @FXML
     private void onLogout() {
         NonProfitSystemFacade.getInstance().logout();
+        current = null;
         Navigator.showScene("login.fxml", "Login");
     }
 }

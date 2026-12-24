@@ -1,5 +1,6 @@
 package com.example.nonprofitmanagementsystem.controller;
 
+import com.example.nonprofitmanagementsystem.beneficiary.NeedCategory;
 import com.example.nonprofitmanagementsystem.config.ConfigurationManager;
 import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import com.example.nonprofitmanagementsystem.user.Beneficiary;
@@ -7,14 +8,15 @@ import com.example.nonprofitmanagementsystem.user.Donor;
 import com.example.nonprofitmanagementsystem.user.User;
 import com.example.nonprofitmanagementsystem.user.Volunteer;
 import javafx.fxml.FXML;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
-import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ProfileController {
     @FXML private TextField firstNameField;
@@ -59,27 +61,41 @@ public class ProfileController {
         emailField.setText(user.getEmail());
         phoneField.setText(user.getPhoneNumber());
         addressField.setText(user.getAddress());
-        registeredLabel.setText(user.getRegistrationDate().format(DateTimeFormatter.ofPattern("dd MMM yyyy")));
+        registeredLabel.setText(Ui.format(user.getRegistrationDate().toLocalDate()));
 
         if (user instanceof Donor) {
             Donor donor = (Donor) user;
             show(donorBox);
             totalDonatedLabel.setText("Total donated: " + String.format("%.2f", donor.getTotalDonated())
                     + " " + ConfigurationManager.getInstance().getDefaultCurrency());
+            donationPreferenceField.setText(donor.getDonationPreference());
         } else if (user instanceof Volunteer) {
             Volunteer volunteer = (Volunteer) user;
             show(volunteerBox);
             totalHoursLabel.setText("Total hours volunteered: " + volunteer.getTotalHoursVolunteered());
             availabilityField.setText(volunteer.getAvailability());
             skillsField.setText(String.join(", ", volunteer.getSkills()));
+            preferredActivitiesField.setText(String.join(", ", volunteer.getPreferredActivities()));
         } else if (user instanceof Beneficiary) {
             Beneficiary beneficiary = (Beneficiary) user;
             show(beneficiaryBox);
             eligibilityLabel.setText("Eligibility status: " + beneficiary.getEligibilityStatus());
             familySizeField.setText(String.valueOf(beneficiary.getFamilySize()));
-            // TODO: add one CheckBox per need category to needsBox, ticked if the beneficiary has that need
+            fillNeeds(beneficiary);
         }
-        // TODO: fill donationPreferenceField and preferredActivitiesField
+    }
+
+    // One checkbox per need category from the database, ticked if the beneficiary has that need
+    private void fillNeeds(Beneficiary beneficiary) {
+        needsBox.getChildren().clear();
+        for (NeedCategory category : facade.getNeedCategories()) {
+            CheckBox box = new CheckBox(category.getName());
+            box.setUserData(category);
+            for (NeedCategory need : beneficiary.getNeeds()) {
+                if (need.getNeedCategoryId() == category.getNeedCategoryId()) box.setSelected(true);
+            }
+            needsBox.getChildren().add(box);
+        }
     }
 
     private void show(VBox box) {
@@ -92,16 +108,17 @@ public class ProfileController {
         try {
             facade.getUserManager().updateProfile(user, firstNameField.getText(), lastNameField.getText(),
                     emailField.getText(), phoneField.getText(), addressField.getText());
-            showSuccess(detailsMessage, "Details saved.");
+            MainController.refreshWelcome();
+            Ui.showSuccess(detailsMessage, "Details saved.");
         } catch (RuntimeException e) {
-            showError(detailsMessage, e.getMessage());
+            Ui.showError(detailsMessage, e.getMessage());
         }
     }
 
     @FXML
     private void onChangePassword() {
         if (!newPasswordField.getText().equals(confirmPasswordField.getText())) {
-            showError(passwordMessage, "New passwords do not match");
+            Ui.showError(passwordMessage, "New passwords do not match");
             return;
         }
         try {
@@ -109,41 +126,47 @@ public class ProfileController {
             oldPasswordField.clear();
             newPasswordField.clear();
             confirmPasswordField.clear();
-            showSuccess(passwordMessage, "Password changed.");
+            Ui.showSuccess(passwordMessage, "Password changed.");
         } catch (RuntimeException e) {
-            showError(passwordMessage, e.getMessage());
+            Ui.showError(passwordMessage, e.getMessage());
         }
     }
 
     @FXML
     private void onSaveVolunteerDetails() {
         try {
-            facade.getVolunteerManager().updateVolunteerDetails((Volunteer) user, availabilityField.getText(),
-                    Arrays.asList(skillsField.getText().split(",")));
-            // TODO: save preferredActivitiesField too
-            showSuccess(volunteerMessage, "Volunteer details saved.");
+            facade.updateVolunteerDetails((Volunteer) user, availabilityField.getText(),
+                    Ui.splitList(skillsField.getText()), Ui.splitList(preferredActivitiesField.getText()));
+            Ui.showSuccess(volunteerMessage, "Volunteer details saved.");
         } catch (RuntimeException e) {
-            showError(volunteerMessage, e.getMessage());
+            Ui.showError(volunteerMessage, e.getMessage());
         }
     }
 
     @FXML
     private void onSaveDonorDetails() {
-        // TODO
+        try {
+            facade.updateDonationPreference((Donor) user, donationPreferenceField.getText());
+            Ui.showSuccess(donorMessage, "Donor details saved.");
+        } catch (RuntimeException e) {
+            Ui.showError(donorMessage, e.getMessage());
+        }
     }
 
+    // Goes through the proxy, which only lets a beneficiary change their own record
     @FXML
     private void onSaveBeneficiaryDetails() {
-        // TODO
-    }
-
-    private void showSuccess(Label label, String message) {
-        label.setStyle("-fx-text-fill: green;");
-        label.setText(message);
-    }
-
-    private void showError(Label label, String message) {
-        label.setStyle("-fx-text-fill: red;");
-        label.setText(message);
+        try {
+            int familySize = Ui.parseInt(familySizeField.getText(), "Family size");
+            List<NeedCategory> needs = new ArrayList<>();
+            for (var node : needsBox.getChildren()) {
+                CheckBox box = (CheckBox) node;
+                if (box.isSelected()) needs.add((NeedCategory) box.getUserData());
+            }
+            facade.updateBeneficiaryDetails(user.getUserId(), familySize, needs);
+            Ui.showSuccess(beneficiaryMessage, "Beneficiary details saved.");
+        } catch (RuntimeException e) {
+            Ui.showError(beneficiaryMessage, e.getMessage());
+        }
     }
 }

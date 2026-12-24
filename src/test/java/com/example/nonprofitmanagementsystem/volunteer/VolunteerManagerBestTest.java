@@ -62,4 +62,12 @@ class VolunteerManagerBestTest {
         assertEquals("Evenings", v.getAvailability());
         assertEquals(1, users.saves);
     }
+
+    @Test
+    void deactivatedVolunteersAreNeitherPickedNorAssigned() {
+        Volunteer inactive = volunteer(10, "Weekends");
+        inactive.deactivateAccount();
+        assertNull(manager.findBestVolunteer(event));
+        assertThrows(IllegalStateException.class, () -> manager.assignVolunteer(inactive, event, "Packing", admin));
+    }
 }

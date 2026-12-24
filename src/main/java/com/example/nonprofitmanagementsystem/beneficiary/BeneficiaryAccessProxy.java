@@ -55,6 +55,12 @@ public class BeneficiaryAccessProxy implements BeneficiaryService {
     }
 
     @Override
+    public boolean activateBeneficiary(int userId) {
+        authorize("ACTIVATE_BENEFICIARY", userId);
+        return realService.activateBeneficiary(userId);
+    }
+
+    @Override
     public Beneficiary findBeneficiaryById(int userId) {
         authorize("VIEW_BENEFICIARY", userId);
         return realService.findBeneficiaryById(userId);

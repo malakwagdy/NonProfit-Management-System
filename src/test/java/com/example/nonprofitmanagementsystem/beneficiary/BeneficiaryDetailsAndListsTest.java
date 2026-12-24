@@ -7,6 +7,7 @@ import com.example.nonprofitmanagementsystem.user.UserManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -70,6 +71,29 @@ class BeneficiaryDetailsAndListsTest {
         assertEquals(3, sara.getFamilySize());
         assertEquals(1, sara.getNeeds().size());
         assertEquals(0, saves);
+    }
+
+    @Test
+    void duplicateOrNullNeedChangesNothing() {
+        assertThrows(IllegalArgumentException.class,
+                () -> proxyFor(sara).updateBeneficiaryDetails(10, 5, List.of(medical, medical)));
+        assertThrows(IllegalArgumentException.class,
+                () -> proxyFor(sara).updateBeneficiaryDetails(10, 5, Arrays.asList(medical, null)));
+        assertEquals(3, sara.getFamilySize());
+        assertEquals(1, sara.getNeeds().size());
+        assertEquals("Food", sara.getNeeds().get(0).getName());
+        assertEquals(0, saves);
+    }
+
+    @Test
+    void onlyManageAdminCanReactivate() {
+        proxyFor(fullAdmin).deactivateBeneficiary(10);
+        assertThrows(SecurityException.class, () -> proxyFor(viewAdmin).activateBeneficiary(10));
+        assertThrows(SecurityException.class, () -> proxyFor(omar).activateBeneficiary(10));
+        assertFalse(sara.isActive());
+        assertTrue(proxyFor(fullAdmin).activateBeneficiary(10));
+        assertTrue(sara.isActive());
+        assertFalse(proxyFor(fullAdmin).activateBeneficiary(99)); // no such beneficiary
     }
 
     @Test

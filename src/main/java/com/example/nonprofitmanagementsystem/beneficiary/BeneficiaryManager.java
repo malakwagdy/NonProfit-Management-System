@@ -9,7 +9,9 @@ import com.example.nonprofitmanagementsystem.config.DatabaseManager;
 import com.example.nonprofitmanagementsystem.event.Event;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 // Phase 1 prototype: in-memory, single-threaded, no login/permission system.
 // Proxy pattern - Real Subject: does the actual work behind BeneficiaryAccessProxy.
@@ -117,6 +119,15 @@ public class BeneficiaryManager implements BeneficiaryService {
         Beneficiary beneficiary = findBeneficiaryById(userId);
         if (beneficiary == null) return false;
         beneficiary.deactivateAccount();
+        userManager.save(beneficiary);
+        return true;
+    }
+
+    @Override
+    public boolean activateBeneficiary(int userId) {
+        Beneficiary beneficiary = findBeneficiaryById(userId);
+        if (beneficiary == null) return false;
+        beneficiary.activateAccount();
         userManager.save(beneficiary);
         return true;
     }
@@ -292,6 +303,12 @@ public class BeneficiaryManager implements BeneficiaryService {
         Beneficiary beneficiary = findBeneficiaryById(beneficiaryId);
         if (beneficiary == null) throw new IllegalArgumentException("Beneficiary not registered");
         if (needs == null) throw new IllegalArgumentException("Needs are required (use an empty list for none)");
+        // Check the whole list first, so an error leaves the beneficiary unchanged
+        Set<Integer> needIds = new HashSet<>();
+        for (NeedCategory need : needs) {
+            if (need == null) throw new IllegalArgumentException("Need cannot be null");
+            if (!needIds.add(need.getNeedCategoryId())) throw new IllegalArgumentException("Need already added");
+        }
         beneficiary.updateFamilySize(familySize); // checks the size is positive before anything changes
         for (NeedCategory existing : beneficiary.getNeeds()) {
             beneficiary.removeNeed(existing.getNeedCategoryId());

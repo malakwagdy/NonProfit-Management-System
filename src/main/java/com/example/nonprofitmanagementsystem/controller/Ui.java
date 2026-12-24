@@ -2,6 +2,16 @@ package com.example.nonprofitmanagementsystem.controller;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ComboBox;
+import javafx.util.StringConverter;
+import javafx.scene.Node;
+import javafx.stage.FileChooser;
+import com.example.nonprofitmanagementsystem.documents.Document;
+import com.example.nonprofitmanagementsystem.documents.DonationReceipt;
+import com.example.nonprofitmanagementsystem.documents.TaxDocument;
+import com.example.nonprofitmanagementsystem.documents.VolunteerCertificate;
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
+import java.io.File;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -93,6 +103,46 @@ public final class Ui {
         return dateTime == null ? "" : dateTime.format(DATE_TIME);
     }
 
+    // ==================== Combo boxes ====================
+
+    // An entry of a filter box: a label and the value it stands for (null value = "All ...")
+    public record Choice<T>(String label, T value) {
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    // Fills a filter box with "All ..." followed by one entry per item, and selects "All ..."
+    public static <T> void fillFilter(ComboBox<Choice<T>> box, String allLabel, java.util.Collection<T> items,
+                                      Function<T, String> text) {
+        box.getItems().clear();
+        box.getItems().add(new Choice<>(allLabel, null));
+        for (T item : items) box.getItems().add(new Choice<>(text.apply(item), item));
+        box.getSelectionModel().selectFirst();
+    }
+
+    // The value of the selected filter entry, or null for "All ..."
+    public static <T> T filterValue(ComboBox<Choice<T>> box) {
+        Choice<T> choice = box.getValue();
+        return choice == null ? null : choice.value();
+    }
+
+    // Shows each item as the given text, e.g. displayAs(volunteerBox, Volunteer::getFullName)
+    public static <T> void displayAs(ComboBox<T> box, Function<T, String> text) {
+        box.setConverter(new StringConverter<T>() {
+            @Override
+            public String toString(T item) {
+                return item == null ? "" : text.apply(item);
+            }
+
+            @Override
+            public T fromString(String string) {
+                return null; // the boxes are not editable
+            }
+        });
+    }
+
     // ==================== Text fields ====================
 
     // "Teaching, Driving ," -> [Teaching, Driving]
@@ -119,6 +169,52 @@ public final class Ui {
             return Double.parseDouble(text.trim());
         } catch (NumberFormatException | NullPointerException e) {
             throw new IllegalArgumentException(fieldName + " must be a number");
+        }
+    }
+
+    // ==================== Documents ====================
+
+    public static String documentName(Document document) {
+        if (document instanceof DonationReceipt) return "Donation receipt";
+        if (document instanceof TaxDocument) return "Tax document";
+        if (document instanceof VolunteerCertificate) return "Volunteer certificate";
+        return document.getDocumentType();
+    }
+
+    // Builds the text with the Template Method (generate). If the data is no longer valid,
+    // falls back to the content saved when the document was created.
+    public static String preview(Document document) {
+        if (document == null) return "";
+        try {
+            return document.generate();
+        } catch (RuntimeException e) {
+            String saved = document.getContent();
+            return saved == null || saved.isBlank() ? "This document can't be shown: " + e.getMessage() : saved;
+        }
+    }
+
+    // Asks where to save, writes the file and records its path. Returns true if it was saved.
+    public static boolean saveToFile(Document document, Node anyNodeOnPage) {
+        if (document == null) {
+            error("Please select a document first.");
+            return false;
+        }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Save document");
+        chooser.setInitialFileName(documentName(document).replace(' ', '-') + "-" + document.getDocumentId() + ".txt");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Text files", "*.txt"));
+        File file = chooser.showSaveDialog(anyNodeOnPage.getScene().getWindow());
+        if (file == null) return false; // the user closed the dialog
+        try {
+            if (!NonProfitSystemFacade.getInstance().getDocumentManager()
+                    .saveDocumentToFile(document, file.getAbsolutePath())) {
+                error("The file could not be written. Please choose another location.");
+                return false;
+            }
+            return true;
+        } catch (RuntimeException e) {
+            error(e.getMessage());
+            return false;
         }
     }
 }

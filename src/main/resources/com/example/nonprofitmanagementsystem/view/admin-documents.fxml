@@ -30,6 +30,7 @@
     </TableView>
 
     <HBox spacing="10">
+        <Button text="Save to file…" onAction="#onSaveToFile"/>
         <Button text="Delete" onAction="#onDelete"/>
     </HBox>
     <Label fx:id="messageLabel" wrapText="true"/>

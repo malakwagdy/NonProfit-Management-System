@@ -20,12 +20,15 @@
     <GridPane hgap="10" vgap="8">
         <Label text="Volunteer" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
         <ComboBox fx:id="volunteerBox" prefWidth="260" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Button text="Best match" onAction="#onBestMatch" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
         <Label text="Event" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
         <ComboBox fx:id="eventBox" prefWidth="260" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
         <Label text="Task" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
         <TextField fx:id="taskField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
     </GridPane>
 
+    <Label text="Best match picks an available volunteer with the event's required skills who has the fewest active assignments. Choose the event first."
+           wrapText="true" maxWidth="380"/>
     <Label fx:id="messageLabel" wrapText="true" maxWidth="380"/>
     <HBox spacing="10" alignment="CENTER_RIGHT">
         <Button text="Assign" defaultButton="true" onAction="#onSave"/>

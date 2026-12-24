@@ -35,6 +35,9 @@
         </columns>
     </TableView>
 
+    <HBox spacing="10">
+        <Button text="Save to file…" onAction="#onSaveToFile"/>
+    </HBox>
     <Separator/>
     <Label text="Preview" style="-fx-font-weight: bold;"/>
     <TextArea fx:id="previewArea" editable="false" wrapText="true" VBox.vgrow="ALWAYS"

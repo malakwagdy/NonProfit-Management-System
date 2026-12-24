@@ -312,7 +312,8 @@ public class NonProfitSystemFacade {
 
     // Beneficiaries
 
-    // Approving also delivers the resource; returns false if there was not enough stock
+    // Approves or rejects a pending request (delivery is a separate step: distributeResource).
+    // Returns false if the request does not exist.
     public boolean handleDistribution(int distributionId, boolean approve, String reason, Administrator admin) {
         if (beneficiaryService == null) {
             throw new SecurityException("Please log in first.");
@@ -323,6 +324,7 @@ public class NonProfitSystemFacade {
         return beneficiaryService.approveDistribution(distributionId, admin, reason);
     }
 
+    // Delivers an approved request and takes it from stock; returns false if there is not enough stock
     public boolean distributeResource(int distributionId, Administrator admin) {
         if (beneficiaryService == null) {
             throw new SecurityException("Please log in first.");

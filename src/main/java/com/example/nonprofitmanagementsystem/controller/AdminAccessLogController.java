@@ -1,14 +1,26 @@
 package com.example.nonprofitmanagementsystem.controller;
 
+import com.example.nonprofitmanagementsystem.facade.NonProfitSystemFacade;
 import javafx.fxml.FXML;
 import javafx.scene.control.ListView;
 
-// UI only for now: the page is laid out in admin-access-log.fxml, the logic is still to be written
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+// Access Log: every attempt to view or change beneficiary data, newest first.
+// Opening this page is itself logged (VIEW_ACCESS_LOG).
 public class AdminAccessLogController {
     @FXML private ListView<String> logList;
 
     @FXML
     private void initialize() {
-        // TODO
+        try {
+            List<String> entries = new ArrayList<>(NonProfitSystemFacade.getInstance().getAccessLog());
+            Collections.reverse(entries);
+            logList.getItems().setAll(entries);
+        } catch (RuntimeException e) {
+            Ui.error(e.getMessage());
+        }
     }
 }

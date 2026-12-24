@@ -78,6 +78,7 @@ public class NonProfitSystemFacade {
     private final BeneficiaryManager beneficiaryManager;
     private final DocumentManager documentManager;
     private final CommunicationManager communicationManager;
+    private List<PaymentGateway> paymentGateways = new ArrayList<>();
 
     // Kept as the proxy type (not BeneficiaryService) to reach the proxy-only getAccessLog()
     private BeneficiaryAccessProxy beneficiaryService;
@@ -134,10 +135,10 @@ public class NonProfitSystemFacade {
         donationManager.registerCreator(new CheckDonationCreator());
         donationManager.registerCreator(new InKindDonationCreator());
 
-        List<PaymentGateway> gateways = Arrays.asList(
+        paymentGateways = Arrays.asList(
                 new StripeAdapter(new StripeClient("demo-key")),
                 new PayPalAdapter(new PayPalClient("demo-id", "demo-secret")));
-        donationManager.setDonationStrategy(new OnlineDonationStrategy(gateways));
+        donationManager.setDonationStrategy(new OnlineDonationStrategy(paymentGateways));
         donationManager.setDonationStrategy(new CheckDonationStrategy(true));
         donationManager.setDonationStrategy(new InKindDonationStrategy(Arrays.asList(ItemCategory.values())));
 
@@ -237,6 +238,13 @@ public class NonProfitSystemFacade {
                     + donation.getStatus() + ").");
         }
         return documentManager.generateDonationReceipt(donation);
+    }
+
+    // My Donations: the payment platforms to choose from (one per registered gateway adapter)
+    public List<String> getPaymentPlatforms() {
+        List<String> names = new ArrayList<>();
+        for (PaymentGateway gateway : paymentGateways) names.add(gateway.getGatewayName());
+        return names;
     }
 
     // Events

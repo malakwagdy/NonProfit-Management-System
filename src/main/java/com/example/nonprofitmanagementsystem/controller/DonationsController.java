@@ -56,7 +56,7 @@ public class DonationsController {
     @FXML
     private GridPane onlineBox;
     @FXML
-    private TextField platformField;
+    private ComboBox<String> platformBox;
     @FXML
     private TextField transactionField;
 
@@ -99,6 +99,9 @@ public class DonationsController {
                 .setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDonationDate().format(DATE_FORMAT)));
         descriptionColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDescription()));
 
+        // A drop-down instead of free text, so the platform always matches a registered gateway
+        platformBox.getItems().setAll(facade.getPaymentPlatforms());
+        if (!platformBox.getItems().isEmpty()) platformBox.setValue(platformBox.getItems().get(0));
         typeBox.getItems().addAll(DonationType.values());
         typeBox.setValue(DonationType.ONLINE);
         typeBox.setOnAction(ignored -> updateFormForType());
@@ -138,7 +141,8 @@ public class DonationsController {
             DonationRequest request = new DonationRequest(type, donor, amount, descriptionField.getText());
 
             if (type == DonationType.ONLINE) {
-                request.setOnlineDetails(platformField.getText().trim(), transactionField.getText().trim());
+                if (platformBox.getValue() == null) throw new IllegalArgumentException("Please choose a payment platform");
+                request.setOnlineDetails(platformBox.getValue(), transactionField.getText().trim());
             } else if (type == DonationType.CHECK) {
                 request.setCheckDetails(checkNumberField.getText().trim(), bankField.getText().trim());
             } else {

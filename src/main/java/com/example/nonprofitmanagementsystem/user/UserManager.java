@@ -155,6 +155,9 @@ public class UserManager {
     public void setAccessLevel(Administrator target, int level, Administrator admin) {
         if (admin == null || !admin.isActive())
             throw new SecurityException("Only an active administrator can change access levels");
+        // Otherwise a view-only administrator could raise their own level
+        if (!admin.hasPermission("SET_ACCESS_LEVEL"))
+            throw new SecurityException("Your access level does not allow changing access levels");
         if (target == null) throw new IllegalArgumentException("Administrator is required");
         if (level < 0) throw new IllegalArgumentException("Access level cannot be negative");
         target.setAccessLevel(level);

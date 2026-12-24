@@ -212,13 +212,7 @@ public class NonProfitSystemFacade {
             return startSession(existing);
         }
 
-        knownUsers.put(user.getUserId(), user);
-        if (user instanceof Volunteer) {
-            volunteerManager.registerVolunteer((Volunteer) user);
-        }
-        if (user instanceof Beneficiary) {
-            beneficiaryManager.registerBeneficiary((Beneficiary) user);
-        }
+        addKnownUser(user);
         return startSession(user);
     }
 
@@ -465,8 +459,16 @@ public class NonProfitSystemFacade {
     // Users page. These change the user object the rest of the app already holds,
     // so a later save of that object cannot undo the change.
 
+    // Deactivating a beneficiary goes through the proxy, which checks the access level and logs the attempt
     public void deactivateUser(int userId, Administrator admin) {
-        userManager.deactivateUser(findUser(userId), admin);
+        User user = findUser(userId);
+        if (user instanceof Beneficiary) {
+            // Signed up after this app started, so not loaded yet
+            if (!knownUsers.containsKey(userId)) addKnownUser(user);
+            requireProxy().deactivateBeneficiary(userId);
+            return;
+        }
+        userManager.deactivateUser(user, admin);
     }
 
     public void activateUser(int userId, Administrator admin) {
@@ -501,6 +503,16 @@ public class NonProfitSystemFacade {
     }
 
     // Helpers
+
+    private void addKnownUser(User user) {
+        knownUsers.put(user.getUserId(), user);
+        if (user instanceof Volunteer) {
+            volunteerManager.registerVolunteer((Volunteer) user);
+        }
+        if (user instanceof Beneficiary) {
+            beneficiaryManager.registerBeneficiary((Beneficiary) user);
+        }
+    }
 
     // The in-memory user if the app already holds one, otherwise a copy from the database
     private User findUser(int userId) {

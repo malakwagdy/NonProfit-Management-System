@@ -39,9 +39,17 @@ class UserActivationTest {
     @Test
     void setAccessLevelSavesAndRejectsNegative() {
         Administrator other = new Administrator(2, "Omar", "Said", "omar@test.com", "012", "pw", "Giza");
+        admin.setAccessLevel(Administrator.MANAGE_LEVEL);
         users.setAccessLevel(other, 1, admin);
         assertEquals(1, other.getAccessLevel());
         assertThrows(IllegalArgumentException.class, () -> users.setAccessLevel(other, -1, admin));
         assertEquals(1, saves);
+    }
+
+    @Test
+    void viewAdminCannotChangeAccessLevels() {
+        assertThrows(SecurityException.class, () -> users.setAccessLevel(admin, 1, admin));
+        assertEquals(Administrator.VIEW_LEVEL, admin.getAccessLevel());
+        assertEquals(0, saves);
     }
 }

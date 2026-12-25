@@ -36,7 +36,6 @@ public class MainController {
             addMenuButton("Resources", "admin-resources.fxml");
             addMenuButton("Requests", "admin-requests.fxml");
             addMenuButton("Assessments", "admin-assessments.fxml");
-            addMenuButton("Lookup Tables", "admin-lookups.fxml");
             addMenuButton("Documents", "admin-documents.fxml");
             addMenuButton("Communication", "admin-communication.fxml");
             addMenuButton("Access Log", "admin-access-log.fxml");

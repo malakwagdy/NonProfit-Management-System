@@ -63,9 +63,8 @@ public class BeneficiaryManager implements BeneficiaryService {
         return max + 1;
     }
 
-    // ==================== Lookup tables ====================
-    // Lists that forms choose from. Reading them does not go through the proxy, because they are not
-    // beneficiary records. Administrators change them on the Lookup Tables page, through the proxy.
+    // ==================== Lookup lists ====================
+    // Fixed lists that forms choose from. They are not beneficiary records, so they do not go through the proxy.
 
     public List<NeedCategory> getAllNeedCategories() {
         return load(() -> db.getAllNeedCategories());
@@ -79,127 +78,29 @@ public class BeneficiaryManager implements BeneficiaryService {
         return load(() -> db.getAllImpactIndicators());
     }
 
-    // The id for the next new entry, taken from the database when it is added
-    public int nextNeedCategoryId() { return nextId(() -> db.getNextNeedCategoryId()); }
-    public int nextResourceCategoryId() { return nextId(() -> db.getNextResourceCategoryId()); }
-    public int nextIndicatorId() { return nextId(() -> db.getNextIndicatorId()); }
-
-    @Override
+    // Used by DemoData to fill the lists the first time the app runs
     public void addNeedCategory(NeedCategory category) {
         if (category == null) throw new IllegalArgumentException("Need category is required");
-        checkNeedNameIsFree(category.getName(), category.getNeedCategoryId());
         save(() -> db.saveNeedCategory(category));
     }
 
-    // The beneficiaries already loaded keep their own copy of the need, so it is renamed there too
-    @Override
-    public void updateNeedCategory(int categoryId, String name, String description) {
-        NeedCategory updated = new NeedCategory(categoryId, name, description);
-        checkNeedNameIsFree(name, categoryId);
-        save(() -> db.updateNeedCategory(updated));
-        for (Beneficiary beneficiary : beneficiaries)
-            for (NeedCategory need : beneficiary.getNeeds())
-                if (need.getNeedCategoryId() == categoryId) need.updateDetails(name, description);
-    }
-
-    @Override
-    public boolean deleteNeedCategory(int categoryId) {
-        return delete(() -> db.deleteNeedCategory(categoryId));
-    }
-
-    @Override
-    public void addResourceCategory(ResourceCategory category) {
-        if (category == null) throw new IllegalArgumentException("Resource category is required");
-        checkResourceCategoryNameIsFree(category.getName(), category.getResourceCategoryId());
-        save(() -> db.saveResourceCategory(category));
-    }
-
-    @Override
-    public void updateResourceCategory(int categoryId, String name, String description) {
-        ResourceCategory updated = new ResourceCategory(categoryId, name, description);
-        checkResourceCategoryNameIsFree(name, categoryId);
-        save(() -> db.updateResourceCategory(updated));
-        for (Resource resource : resources)
-            if (resource.getCategory().getResourceCategoryId() == categoryId)
-                resource.getCategory().updateDetails(name, description);
-    }
-
-    @Override
-    public boolean deleteResourceCategory(int categoryId) {
-        return delete(() -> db.deleteResourceCategory(categoryId));
-    }
-
-    @Override
     public void addImpactIndicator(ImpactIndicator indicator) {
         if (indicator == null) throw new IllegalArgumentException("Impact indicator is required");
-        checkIndicatorNameIsFree(indicator.getName(), indicator.getIndicatorId());
         save(() -> db.saveImpactIndicator(indicator));
     }
 
-    // Changing the unit or direction of an indicator that was already measured would change
-    // the meaning of the old assessments, so then only its name can change
-    @Override
-    public void updateImpactIndicator(int indicatorId, String name, String unit, boolean higherIsBetter) {
-        ImpactIndicator updated = new ImpactIndicator(indicatorId, name, unit, higherIsBetter);
-        checkIndicatorNameIsFree(name, indicatorId);
-        List<ImpactIndicator> used = new ArrayList<>();
-        for (ImpactAssessment assessment : assessments)
-            if (assessment.getIndicator().getIndicatorId() == indicatorId) used.add(assessment.getIndicator());
-        for (ImpactIndicator indicator : used)
-            if (!indicator.getUnit().equals(unit) || indicator.isHigherBetter() != higherIsBetter)
-                throw new IllegalStateException("This indicator is used by assessments, so only its name can change");
-        save(() -> db.updateImpactIndicator(updated));
-        for (ImpactIndicator indicator : used) indicator.updateDetails(name, unit, higherIsBetter);
-    }
-
-    @Override
-    public boolean deleteImpactIndicator(int indicatorId) {
-        return delete(() -> db.deleteImpactIndicator(indicatorId));
-    }
-
-    private void checkNeedNameIsFree(String name, int ownId) {
-        for (NeedCategory other : getAllNeedCategories())
-            if (other.getNeedCategoryId() != ownId) checkDifferent(name, other.getName());
-    }
-
-    private void checkResourceCategoryNameIsFree(String name, int ownId) {
-        for (ResourceCategory other : getAllResourceCategories())
-            if (other.getResourceCategoryId() != ownId) checkDifferent(name, other.getName());
-    }
-
-    private void checkIndicatorNameIsFree(String name, int ownId) {
-        for (ImpactIndicator other : getAllImpactIndicators())
-            if (other.getIndicatorId() != ownId) checkDifferent(name, other.getName());
-    }
-
-    private void checkDifferent(String name, String existing) {
-        if (existing.equalsIgnoreCase(name))
-            throw new IllegalArgumentException("\"" + existing + "\" already exists");
-    }
-
-    private interface Query<T> {
-        T run() throws SQLException;
-    }
-
-    private int nextId(Query<Integer> query) {
-        return db == null ? 1 : read(query);
-    }
-
-    private boolean delete(Query<Boolean> query) {
-        return db != null && read(query);
-    }
-
-    private <T> T read(Query<T> query) {
-        try {
-            return query.run();
-        } catch (SQLException e) {
-            throw new RuntimeException("Database error", e);
-        }
+    private interface Read<T> {
+        List<T> run() throws SQLException;
     }
 
     // Without a database (tests) the lists are empty
-    private <T> List<T> load(Query<List<T>> query) {
-        return db == null ? new ArrayList<>() : read(query);
+    private <T> List<T> load(Read<T> read) {
+        if (db == null) return new ArrayList<>();
+        try {
+            return read.run();
+        } catch (SQLException e) {
+            throw new RuntimeException("Database error", e);
+        }
     }
 
     private void save(DatabaseManager.Write write) {

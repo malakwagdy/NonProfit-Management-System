@@ -163,6 +163,17 @@ public class NonProfitSystemFacade {
         volunteerInvoker.restoreAuditLog(data.auditLog);
 
         DemoData.load(this);
+        sendEventReminders();
+    }
+
+    // Runs once each time the app starts. EventManager remembers which events were already reminded.
+    private void sendEventReminders() {
+        try {
+            eventManager.sendUpcomingReminders();
+        } catch (RuntimeException e) {
+            // A reminder that fails must not stop the app from opening
+            System.err.println("Event reminders could not be sent: " + e.getMessage());
+        }
     }
 
     // Managers

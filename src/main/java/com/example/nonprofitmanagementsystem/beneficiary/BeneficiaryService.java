@@ -38,4 +38,15 @@ public interface BeneficiaryService {
             double baseline, double current, String notes);
     List<ImpactAssessment> getAssessmentsForBeneficiary(int userId);
     List<ImpactAssessment> getAssessmentsForProgram(int programId);
+
+    // Lookup tables. Every delete returns false if the entry is still used.
+    void addNeedCategory(NeedCategory category);
+    void updateNeedCategory(int categoryId, String name, String description);
+    boolean deleteNeedCategory(int categoryId);
+    void addResourceCategory(ResourceCategory category);
+    void updateResourceCategory(int categoryId, String name, String description);
+    boolean deleteResourceCategory(int categoryId);
+    void addImpactIndicator(ImpactIndicator indicator);
+    void updateImpactIndicator(int indicatorId, String name, String unit, boolean higherIsBetter);
+    boolean deleteImpactIndicator(int indicatorId);
 }

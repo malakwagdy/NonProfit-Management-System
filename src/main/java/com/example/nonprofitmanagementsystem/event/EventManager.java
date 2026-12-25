@@ -309,7 +309,7 @@ public class EventManager {
 
     // reminders
     // sends a reminder for every open event happening within the next 24 hours.
-    // meant to be run periodically (e.g. by a scheduled job). Returns how many events were reminded.
+    // The facade runs it each time the app starts. Returns how many events were reminded.
     public int sendUpcomingReminders() {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime windowEnd = now.plusHours(24);

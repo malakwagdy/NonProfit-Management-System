@@ -163,6 +163,17 @@ public class NonProfitSystemFacade {
         volunteerInvoker.restoreAuditLog(data.auditLog);
 
         DemoData.load(this);
+        sendEventReminders();
+    }
+
+    // Runs once each time the app starts. EventManager remembers which events were already reminded.
+    private void sendEventReminders() {
+        try {
+            eventManager.sendUpcomingReminders();
+        } catch (RuntimeException e) {
+            // A reminder that fails must not stop the app from opening
+            System.err.println("Event reminders could not be sent: " + e.getMessage());
+        }
     }
 
     // Managers
@@ -451,6 +462,23 @@ public class NonProfitSystemFacade {
 
     public List<ImpactIndicator> getImpactIndicators() {
         return beneficiaryManager.getAllImpactIndicators();
+    }
+
+    // Lookup Tables page. New entries get their id here; the page updates and deletes through the proxy.
+
+    public void addNeedCategory(String name, String description) {
+        requireProxy().addNeedCategory(
+                new NeedCategory(beneficiaryManager.nextNeedCategoryId(), name, description));
+    }
+
+    public void addResourceCategory(String name, String description) {
+        requireProxy().addResourceCategory(
+                new ResourceCategory(beneficiaryManager.nextResourceCategoryId(), name, description));
+    }
+
+    public void addImpactIndicator(String name, String unit, boolean higherIsBetter) {
+        requireProxy().addImpactIndicator(
+                new ImpactIndicator(beneficiaryManager.nextIndicatorId(), name, unit, higherIsBetter));
     }
 
     // My Profile extras

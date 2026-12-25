@@ -83,7 +83,7 @@ public class EventsController {
         Event event = getSelectedEvent();
         if (event == null) return;
         try {
-            EventRegistration registration = eventManager.registerParticipant(event.getEventId(), user);
+            EventRegistration registration = NonProfitSystemFacade.getInstance().registerForEvent(event.getEventId(), user);
             showSuccess("Registered for " + event.getEventName() + ". Your ticket: " + registration.getTicketNumber());
         } catch (RuntimeException e) {
             showError(e.getMessage());

@@ -20,4 +20,13 @@ public class ImpactIndicator {
     public String getName() { return name; }
     public String getUnit() { return unit; }
     public boolean isHigherBetter() { return higherIsBetter; }
+
+    public void updateDetails(String name, String unit, boolean higherIsBetter) {
+        if (name == null || name.isBlank() || unit == null || unit.isBlank()) {
+            throw new IllegalArgumentException("Invalid indicator details");
+        }
+        this.name = name;
+        this.unit = unit;
+        this.higherIsBetter = higherIsBetter;
+    }
 }

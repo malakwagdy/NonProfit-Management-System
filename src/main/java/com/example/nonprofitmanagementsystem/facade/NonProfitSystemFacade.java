@@ -464,6 +464,23 @@ public class NonProfitSystemFacade {
         return beneficiaryManager.getAllImpactIndicators();
     }
 
+    // Lookup Tables page. New entries get their id here; the page updates and deletes through the proxy.
+
+    public void addNeedCategory(String name, String description) {
+        requireProxy().addNeedCategory(
+                new NeedCategory(beneficiaryManager.nextNeedCategoryId(), name, description));
+    }
+
+    public void addResourceCategory(String name, String description) {
+        requireProxy().addResourceCategory(
+                new ResourceCategory(beneficiaryManager.nextResourceCategoryId(), name, description));
+    }
+
+    public void addImpactIndicator(String name, String unit, boolean higherIsBetter) {
+        requireProxy().addImpactIndicator(
+                new ImpactIndicator(beneficiaryManager.nextIndicatorId(), name, unit, higherIsBetter));
+    }
+
     // My Profile extras
 
     public void updateDonationPreference(Donor donor, String preference) {

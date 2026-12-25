@@ -179,6 +179,63 @@ public class BeneficiaryAccessProxy implements BeneficiaryService {
         return realService.getAllAssessments();
     }
 
+    // ==================== Lookup tables ====================
+    // Changing them needs access level 1. Reading them is open to everyone, because forms choose from them.
+
+    @Override
+    public void addNeedCategory(NeedCategory category) {
+        authorize("ADD_NEED_CATEGORY", NO_TARGET);
+        realService.addNeedCategory(category);
+    }
+
+    @Override
+    public void updateNeedCategory(int categoryId, String name, String description) {
+        authorize("UPDATE_NEED_CATEGORY", NO_TARGET);
+        realService.updateNeedCategory(categoryId, name, description);
+    }
+
+    @Override
+    public boolean deleteNeedCategory(int categoryId) {
+        authorize("DELETE_NEED_CATEGORY", NO_TARGET);
+        return realService.deleteNeedCategory(categoryId);
+    }
+
+    @Override
+    public void addResourceCategory(ResourceCategory category) {
+        authorize("ADD_RESOURCE_CATEGORY", NO_TARGET);
+        realService.addResourceCategory(category);
+    }
+
+    @Override
+    public void updateResourceCategory(int categoryId, String name, String description) {
+        authorize("UPDATE_RESOURCE_CATEGORY", NO_TARGET);
+        realService.updateResourceCategory(categoryId, name, description);
+    }
+
+    @Override
+    public boolean deleteResourceCategory(int categoryId) {
+        authorize("DELETE_RESOURCE_CATEGORY", NO_TARGET);
+        return realService.deleteResourceCategory(categoryId);
+    }
+
+    @Override
+    public void addImpactIndicator(ImpactIndicator indicator) {
+        authorize("ADD_IMPACT_INDICATOR", NO_TARGET);
+        realService.addImpactIndicator(indicator);
+    }
+
+    @Override
+    public void updateImpactIndicator(int indicatorId, String name, String unit, boolean higherIsBetter) {
+        authorize("UPDATE_IMPACT_INDICATOR", NO_TARGET);
+        realService.updateImpactIndicator(indicatorId, name, unit, higherIsBetter);
+    }
+
+    @Override
+    public boolean deleteImpactIndicator(int indicatorId) {
+        authorize("DELETE_IMPACT_INDICATOR", NO_TARGET);
+        return realService.deleteImpactIndicator(indicatorId);
+    }
+
     // ==================== Access control ====================
 
     // Only administrators can read the log. Returns a copy, so the log itself cannot be changed.

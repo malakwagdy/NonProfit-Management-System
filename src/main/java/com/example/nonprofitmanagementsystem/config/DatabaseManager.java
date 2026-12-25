@@ -968,11 +968,9 @@ public class DatabaseManager {
                 category.getName(), category.getDescription(), category.getResourceCategoryId()));
     }
 
-    // Returns false if a resource still has this category
     public boolean deleteResourceCategory(int categoryId) throws SQLException {
         return withConnection(conn -> update(conn,
-                "DELETE FROM ResourceCategories WHERE resource_category_id = ? AND NOT EXISTS " +
-                        "(SELECT 1 FROM Resources WHERE resource_category_id = ?)", categoryId, categoryId)) > 0;
+                "DELETE FROM ResourceCategories WHERE resource_category_id = ?", categoryId)) > 0;
     }
 
     public ResourceCategory getResourceCategoryById(int categoryId) throws SQLException {
@@ -990,17 +988,9 @@ public class DatabaseManager {
                 indicator.getIndicatorId(), indicator.getName(), indicator.getUnit(), indicator.isHigherBetter()));
     }
 
-    public void updateImpactIndicator(ImpactIndicator indicator) throws SQLException {
-        withConnection(conn -> update(conn,
-                "UPDATE ImpactIndicators SET name = ?, unit = ?, higher_is_better = ? WHERE indicator_id = ?",
-                indicator.getName(), indicator.getUnit(), indicator.isHigherBetter(), indicator.getIndicatorId()));
-    }
-
-    // Returns false if an assessment still uses this indicator
     public boolean deleteImpactIndicator(int indicatorId) throws SQLException {
         return withConnection(conn -> update(conn,
-                "DELETE FROM ImpactIndicators WHERE indicator_id = ? AND NOT EXISTS " +
-                        "(SELECT 1 FROM ImpactAssessments WHERE indicator_id = ?)", indicatorId, indicatorId)) > 0;
+                "DELETE FROM ImpactIndicators WHERE indicator_id = ?", indicatorId)) > 0;
     }
 
     public ImpactIndicator getImpactIndicatorById(int indicatorId) throws SQLException {

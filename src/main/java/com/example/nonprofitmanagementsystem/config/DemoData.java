@@ -14,7 +14,8 @@ import com.example.nonprofitmanagementsystem.user.Administrator;
 
 import java.time.LocalDateTime;
 
-// Sample events, resources and lookup entries, added only when the database has none of that kind.
+// Phase 1 only: events and resources are not stored in the database yet, and admin pages
+// come in phase 2, so the app starts with this hardcoded data instead.
 public class DemoData {
 
     public static void load(NonProfitSystemFacade facade) {
@@ -27,7 +28,7 @@ public class DemoData {
         if (facade.getBeneficiaryManager().getAllResources().isEmpty()) {
             loadResources(facade.getBeneficiaryManager());
         }
-        // My Profile (needs) and Impact Assessments (indicators) choose from these
+        // No page creates these, but My Profile (needs) and Impact Assessments (indicators) choose from them
         if (facade.getBeneficiaryManager().getAllNeedCategories().isEmpty()) {
             loadNeedCategories(facade.getBeneficiaryManager());
         }
